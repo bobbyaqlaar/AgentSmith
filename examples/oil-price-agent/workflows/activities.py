@@ -13,6 +13,7 @@ framework's agentsmith/ package rather than reaching into a sibling checkout.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -28,8 +29,6 @@ except ImportError:
 
 
 def _ensure_runtime_on_path() -> None:
-    import os
-
     # Prefer AGENTSMITH_DIR (set in ~/.zshrc, or baked into a container
     # image's ENV) — works regardless of where this file lives (inside the
     # framework tree, copied to a tenant repo, or vendored into a container
@@ -71,6 +70,42 @@ ANOMALY_STD_DEV_THRESHOLD = 3.0
 CONFIDENCE_HITL_THRESHOLD = 0.6
 
 
+def is_price_anomaly(series: list) -> bool:
+    """Whether the latest price is more than ANOMALY_STD_DEV_THRESHOLD standard
+    deviations from the TRAILING series — every point before it.
+
+    The latest point is left out on purpose. Measured over a series that includes
+    it, an outlier inflates its own σ: with n points the largest possible z-score
+    is (n−1)/√n, 1.79 for five, so `[70, 71, 69, 72, 95]` — this example's
+    documented outlier — could never trip a 3σ gate, and fewer than 11 points
+    never could. Against its trailing four it is 21.9σ out.
+    """
+    if len(series) < 3:  # at least two trailing points to have a spread at all
+        return False
+    trailing, latest = series[:-1], series[-1]
+    mean = sum(trailing) / len(trailing)
+    std_dev = (sum((p - mean) ** 2 for p in trailing) / len(trailing)) ** 0.5
+    if std_dev == 0:
+        return latest != mean  # a flat series: any move at all is outside it
+    return abs(latest - mean) > ANOMALY_STD_DEV_THRESHOLD * std_dev
+
+
+def parse_prediction(text: str, latest: float) -> tuple[float, float]:
+    """(prediction, confidence) from the model's answer: the outermost `{…}` in it.
+
+    Small local models wrap JSON in a ``` fence. Read whole, that failed to parse
+    and became confidence 0.0, which asks a human for the wrong reason. Anything
+    that still does not parse, or lacks either number, stays (latest, 0.0): an
+    answer nobody can read asks a human rather than passing as confident.
+    """
+    start, end = text.find("{"), text.rfind("}")
+    try:
+        parsed = json.loads(text[start : end + 1]) if 0 <= start < end else None
+        return float(parsed["prediction"]), float(parsed["confidence"])  # type: ignore[index]
+    except Exception:
+        return latest, 0.0
+
+
 @activity.defn
 async def fetch_oil_price_activity(payload: dict) -> dict:
     """IngestionAgent: fetch latest price data. Stub data source for the reference example."""
@@ -93,14 +128,8 @@ async def run_prediction_activity(payload: dict) -> dict:
 
     series = payload.get("price_series", [])
     tenant_id = payload["tenant_id"]
-
-    mean = sum(series) / len(series) if series else 0.0
-    variance = sum((p - mean) ** 2 for p in series) / len(series) if series else 0.0
-    std_dev = variance**0.5
     latest = series[-1] if series else 0.0
-    is_anomaly = (
-        std_dev > 0 and abs(latest - mean) > ANOMALY_STD_DEV_THRESHOLD * std_dev
-    )
+    is_anomaly = is_price_anomaly(series)
 
     # Keyed on the workflow run + activity + its actual input, not just the
     # workflow run id alone — a Temporal activity retry of THIS SPECIFIC call
@@ -123,17 +152,16 @@ async def run_prediction_activity(payload: dict) -> dict:
             model_hint="validator",  # cheap/fast tier for a bounded forecasting prompt
             workflow_id=payload.get("workflow_run_id"),
             idempotency_key=idempotency_key,
+            # Required on a compliance profile. A price series is not personal data;
+            # a deployment that wants the boundary check and a record of every model
+            # call sets a classified value (e.g. `confidential`).
+            data_class=os.environ.get("PREDICTION_DATA_CLASS", "internal"),
         )
     except Exception as exc:
         # Surface a short, actionable message — full traceback is in worker logs.
         raise RuntimeError(f"LLM call failed: {exc}") from None
 
-    try:
-        parsed = json.loads(result.text)
-        prediction = float(parsed["prediction"])
-        confidence = float(parsed["confidence"])
-    except Exception:
-        prediction, confidence = latest, 0.0
+    prediction, confidence = parse_prediction(result.text, latest)
 
     needs_hitl = is_anomaly or confidence < CONFIDENCE_HITL_THRESHOLD
     return {
@@ -143,6 +171,9 @@ async def run_prediction_activity(payload: dict) -> dict:
         "is_anomaly": is_anomaly,
         "needs_hitl": needs_hitl,
         "cost_usd": result.cost_usd,
+        # Who asked for this run. On a compliance profile the portal refuses a
+        # reviewer deciding a request they made themselves.
+        "requested_by": payload.get("requested_by") or None,
     }
 
 
@@ -164,7 +195,7 @@ async def decide_action_activity(payload: dict) -> dict:
         bad_keys = [
             k
             for k in payload
-            if k not in ("tenant_id", "is_anomaly", "needs_hitl", "cost_usd")
+            if k not in ("tenant_id", "is_anomaly", "needs_hitl", "cost_usd", "requested_by")
         ]
         raise ValueError(
             f"decide_action_activity payload missing required prediction/confidence fields "

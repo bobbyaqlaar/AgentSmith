@@ -4,8 +4,13 @@ tenant:
   isolation: shared
 
 framework:
-  version: "1.0.0"
+  version: "4.1.0"
   mode: developer
+
+# Output moderation (SEC-MOD-001): required on a compliance profile, enforced
+# whenever declared. A local, deterministic check — see agents/moderation.py.
+moderation:
+  hook: "agents.moderation:classify_output"
 
 environments:
   development:

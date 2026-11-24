@@ -1,0 +1,46 @@
+# examples/oil-price-agent/models.yaml — this app's model registry: every role on
+# local Ollama, so no prompt leaves the machine and no call can be billed.
+#
+# Pull them first (about 10 GB in all; one is loaded at a time):
+#   ollama pull phi4-mini && ollama pull qwen3:4b && ollama pull falcon3:3b
+#
+# The judge is a different model family from every role it grades, and has no
+# degrade step: a substituted grader would write confident scores into the same
+# field. Calibrate it before its scores gate anything, and declare what the
+# calibration recommends here as `fail_below` (docs/UserManual.md › Calibrating the judge on a new machine).
+models:
+  validator:            # the prediction activity's role
+    id: "phi4-mini"
+    provider: ollama
+    endpoint: "${OLLAMA_BASE_URL}/v1"
+    cost_per_input_token: 0
+    cost_per_output_token: 0
+    degrade_to: null
+  fast:
+    id: "phi4-mini"
+    provider: ollama
+    endpoint: "${OLLAMA_BASE_URL}/v1"
+    cost_per_input_token: 0
+    cost_per_output_token: 0
+    degrade_to: null
+  architect:
+    id: "qwen3:4b"
+    provider: ollama
+    endpoint: "${OLLAMA_BASE_URL}/v1"
+    cost_per_input_token: 0
+    cost_per_output_token: 0
+    degrade_to: fast
+  developer:
+    id: "qwen3:4b"
+    provider: ollama
+    endpoint: "${OLLAMA_BASE_URL}/v1"
+    cost_per_input_token: 0
+    cost_per_output_token: 0
+    degrade_to: fast
+  judge:
+    id: "falcon3:3b"
+    provider: ollama
+    endpoint: "${OLLAMA_BASE_URL}/v1"
+    cost_per_input_token: 0
+    cost_per_output_token: 0
+    degrade_to: null

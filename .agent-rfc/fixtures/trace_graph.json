@@ -1545,6 +1545,17 @@
    ]
   },
   {
+   "id": ".agent-rfc/designs/reference-example-on-owned-hardware.md",
+   "type": "design",
+   "status": "active",
+   "scope": [
+    "examples/oil-price-agent/**",
+    "agentsmith/test/test_reference_example.py",
+    "CHANGELOG.md"
+   ],
+   "scope_unmatched": []
+  },
+  {
    "id": ".agent-rfc/designs/release-2-0-0.md",
    "type": "design",
    "status": "done",
@@ -4416,6 +4427,37 @@
    "signoff": true
   },
   {
+   "id": ".agent-rfc/reviews/reference-example-on-owned-hardware.md",
+   "type": "review",
+   "passes": [
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     6,
+     0
+    ]
+   ],
+   "signoff": true
+  },
+  {
    "id": ".agent-rfc/reviews/release-2-0-0.md",
    "type": "review",
    "passes": [
@@ -7012,6 +7054,13 @@
    "symbols": 2
   },
   {
+   "id": "agentsmith/test/test_reference_example.py",
+   "type": "test",
+   "loc": 203,
+   "in_kg": true,
+   "symbols": 22
+  },
+  {
    "id": "agentsmith/test/test_registry_shapes.py",
    "type": "test",
    "loc": 209,
@@ -7215,23 +7264,30 @@
    "symbols": 2
   },
   {
+   "id": "examples/oil-price-agent/agents/moderation.py",
+   "type": "file",
+   "loc": 25,
+   "in_kg": true,
+   "symbols": 1
+  },
+  {
    "id": "examples/oil-price-agent/resolve_hitl.py",
    "type": "file",
-   "loc": 48,
+   "loc": 57,
    "in_kg": true,
    "symbols": 1
   },
   {
    "id": "examples/oil-price-agent/trigger_workflow.py",
    "type": "file",
-   "loc": 106,
+   "loc": 121,
    "in_kg": true,
    "symbols": 2
   },
   {
    "id": "examples/oil-price-agent/worker.py",
    "type": "file",
-   "loc": 162,
+   "loc": 166,
    "in_kg": true,
    "symbols": 4
   },
@@ -7245,14 +7301,14 @@
   {
    "id": "examples/oil-price-agent/workflows/activities.py",
    "type": "file",
-   "loc": 205,
+   "loc": 236,
    "in_kg": true,
-   "symbols": 7
+   "symbols": 9
   },
   {
    "id": "examples/oil-price-agent/workflows/oil_price_workflow.py",
    "type": "file",
-   "loc": 145,
+   "loc": 180,
    "in_kg": true,
    "symbols": 5
   },
@@ -10139,7 +10195,7 @@
    "to": ".agent-rfc/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 295
+   "resolves": 299
   },
   {
    "from": "REQ-B7",
@@ -10174,7 +10230,7 @@
    "to": "agentsmith/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 125
+   "resolves": 126
   },
   {
    "from": "REQ-B9",
@@ -14768,8 +14824,26 @@
    "kind": "derived"
   },
   {
+   "from": "examples/oil-price-agent/agents/moderation.py",
+   "to": "agentsmith/moderation.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
+   "from": "examples/oil-price-agent/resolve_hitl.py",
+   "to": "agentsmith/compliance.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
    "from": "examples/oil-price-agent/resolve_hitl.py",
    "to": "agentsmith/temporal_client.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
+   "from": "examples/oil-price-agent/trigger_workflow.py",
+   "to": "agentsmith/compliance.py",
    "type": "imports",
    "kind": "derived"
   },
@@ -20140,14 +20214,14 @@
  ],
  "summary": {
   "counts": {
-   "file": 296,
-   "test": 224,
+   "file": 297,
+   "test": 225,
    "requirement": 65,
-   "design": 139,
-   "review": 150
+   "design": 140,
+   "review": 151
   },
   "edges": {
-   "imports:derived": 1205,
+   "imports:derived": 1208,
    "evidence:declared": 49,
    "exercises:derived": 454
   },
@@ -20189,7 +20263,7 @@
    },
    "REQ-B6": {
     "title": "Explainability",
-    "evidence_files": 295,
+    "evidence_files": 297,
     "designs": null,
     "code_files": 0,
     "tests": 0
@@ -20210,10 +20284,10 @@
    },
    "REQ-B9": {
     "title": "Human in the loop",
-    "evidence_files": 309,
+    "evidence_files": 310,
     "designs": null,
     "code_files": 185,
-    "tests": 137
+    "tests": 138
    },
    "REQ-B10": {
     "title": "Sovereign: own machines, local models",
@@ -20880,6 +20954,7 @@
   "files_no_importer_or_entry": [
    "agentsmith/k8s/dedicated-tenant/render.sh",
    "archive/examples/oil-price-agent/check_model_ids.py",
+   "examples/oil-price-agent/agents/moderation.py",
    "examples/oil-price-agent/resolve_hitl.py",
    "examples/oil-price-agent/trigger_workflow.py",
    "examples/oil-price-agent/worker.py",
@@ -20918,6 +20993,7 @@
    "agentsmith/security_paths.py",
    "agentsmith/temporal_replay.py",
    "archive/examples/oil-price-agent/check_model_ids.py",
+   "examples/oil-price-agent/agents/moderation.py",
    "examples/oil-price-agent/resolve_hitl.py",
    "examples/oil-price-agent/trigger_workflow.py",
    "examples/oil-price-agent/worker.py",

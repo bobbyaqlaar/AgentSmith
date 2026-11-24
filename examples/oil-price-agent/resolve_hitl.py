@@ -28,6 +28,15 @@ WORKFLOW_ID = "oil-price-demo-run-1"
 
 
 async def main() -> None:
+    from agentsmith.compliance import profile_active
+
+    if profile_active():
+        # The gate on a profile answers only a named reviewer's decision about its
+        # input (`hitl_decide`); this unaddressed signal would be ignored, and the
+        # message below would claim otherwise.
+        print("This app is on a compliance profile: decide the request in the portal "
+              "(Ops › Human decisions). This script cannot answer that gate.", file=sys.stderr)
+        sys.exit(1)
     approve = "--reject" not in sys.argv
     print(f"Connecting to Temporal at {TEMPORAL_ADDRESS} (tls={tls_enabled()}) …")
     client = await connect_temporal()   # address + TEMPORAL_TLS + timeout, one place

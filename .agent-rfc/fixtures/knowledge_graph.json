@@ -7259,6 +7259,8 @@
       "language": "python",
       "symbols": [
         "_ensure_runtime_on_path",
+        "is_price_anomaly",
+        "parse_prediction",
         "fetch_oil_price_activity",
         "run_prediction_activity",
         "decide_action_activity",
@@ -7266,7 +7268,7 @@
         "_NoopActivity",
         "defn"
       ],
-      "last_modified": "2026-11-11T20:22:05Z",
+      "last_modified": "2026-11-29T11:45:35Z",
       "id": "examples/oil-price-agent/workflows/activities.py"
     },
     {
@@ -10979,12 +10981,67 @@
       "id": "rfc:designs/judge-calibration.md"
     },
     {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_load",
+        "activities",
+        "test_the_documented_outlier_trips_the_anomaly_gate",
+        "test_an_ordinary_or_too_short_series_is_not_an_anomaly",
+        "test_a_move_off_a_flat_series_asks_a_human",
+        "test_the_answer_is_read_from_its_json_object_or_asks_a_human",
+        "test_the_prediction_activity_states_its_data_class_and_carries_the_requester",
+        "workflow_module",
+        "_input",
+        "test_on_a_profile_the_gate_is_a_recorded_request_for_a_named_reviewer",
+        "test_off_a_profile_the_gate_is_the_signal_it_always_was",
+        "test_the_worker_registers_what_the_profile_gate_executes",
+        "test_the_example_declares_a_current_framework_and_its_moderator",
+        "test_every_role_in_the_example_registry_is_local",
+        "_Gateway",
+        "_Workflow",
+        "gate",
+        "approve",
+        "decide",
+        "__init__",
+        "complete",
+        "execute_activity"
+      ],
+      "last_modified": "2026-11-29T11:45:35Z",
+      "id": "agentsmith/test/test_reference_example.py"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "classify_output"
+      ],
+      "last_modified": "2026-11-29T11:45:35Z",
+      "id": "examples/oil-price-agent/agents/moderation.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "The reference example runs on owned hardware, and reaches the portal's HITL queue",
+      "source_file": ".agent-rfc/designs/reference-example-on-owned-hardware.md",
+      "pillar": null,
+      "created_at": "2026-11-24T17:30:27Z",
+      "id": "rfc:designs/reference-example-on-owned-hardware.md"
+    },
+    {
       "node_type": "Guardrail",
       "title": "Review \u2014 judge calibration (`.agent-rfc/designs/judge-calibration.md`)",
       "source_file": ".agent-rfc/reviews/judge-calibration.md",
       "pillar": null,
       "created_at": "2026-11-24T17:28:12Z",
       "id": "rfc:reviews/judge-calibration.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 the reference example on owned hardware (`.agent-rfc/designs/reference-example-on-owned-hardware.md`)",
+      "source_file": ".agent-rfc/reviews/reference-example-on-owned-hardware.md",
+      "pillar": null,
+      "created_at": "2026-11-24T17:30:28Z",
+      "id": "rfc:reviews/reference-example-on-owned-hardware.md"
     },
     {
       "node_type": "Guardrail",
@@ -15125,8 +15182,18 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "examples/oil-price-agent/trigger_workflow.py",
+      "target": "agentsmith/compliance.py"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "examples/oil-price-agent/resolve_hitl.py",
       "target": "agentsmith/temporal_client.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "examples/oil-price-agent/resolve_hitl.py",
+      "target": "agentsmith/compliance.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -17302,6 +17369,11 @@
       "edge_type": "IMPORTS",
       "source": "scripts/test/test_calibrate_judge.py",
       "target": "scripts/calibrate_judge.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "examples/oil-price-agent/agents/moderation.py",
+      "target": "agentsmith/moderation.py"
     },
     {
       "edge_type": "IMPORTS",

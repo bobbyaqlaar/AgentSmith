@@ -40,6 +40,8 @@ sys.path.insert(0, str(_runtime_root))
 sys.path.insert(0, str(_runtime_root / "workflows"))
 
 from oil_price_workflow import OilPricePredictionWorkflow  # type: ignore  # noqa: E402
+# What the gate executes on a compliance profile (oil_price_workflow.py).
+from base_workflow import compliance_record_activity, dlq_enqueue_activity  # type: ignore  # noqa: E402
 from activities import (  # type: ignore  # noqa: E402
     fetch_oil_price_activity,
     run_prediction_activity,
@@ -108,6 +110,8 @@ async def _run_worker_with_retry(tenant_id: str) -> None:
             run_prediction_activity,
             decide_action_activity,
             dead_letter_activity,
+            compliance_record_activity,
+            dlq_enqueue_activity,
         ],
     )
     print(f"[worker] Listening on task queue agent-tasks-{tenant_id} @ {address}")
