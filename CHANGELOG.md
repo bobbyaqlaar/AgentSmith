@@ -88,6 +88,9 @@ version table being consulted.
 
 ## [Unreleased]
 
+- `scripts/calibrate_judge.py` measures the eval judge against cases a person labelled, and recommends its thresholds: for shadow evals the pass mark that agrees best with the labels (Cohen's kappa), for the golden suite a bar for the suite's average. It reports `calibrated` (exit 0), `not fit` (1) or `could not determine` (2) — a judge call that gives no verdict is never counted as a score — and changes no file: declare `fail_below: {shadow: …, golden: …}` on the judge role. A starting set of 24 labelled cases ships in `fixtures/judge_calibration_base.json`; `docs/UserManual.md` › Calibrating the judge on a new machine is the step-by-step for a new machine.
+- Shadow evals pass or fail a span at the judge role's `fail_below.shadow`, and still at 0.5 where none is declared. A judge that gives no verdict no longer marks a span failed: it is not annotated, not counted, and judged again on the next run. Before this, a judge outage appeared in the portal's suggested promotions as a production failure.
+
 - Every workflow AgentSmith gives a tenant runs on `${{ vars.AGENTSMITH_RUNNER || 'ubuntu-latest' }}`, so a team can keep its build on self-hosted runners by setting one variable. Unset, nothing changes. The manual gains "Keeping the build side on your own machines": runners, mirrored releases, coding agents with local models, and which agents are enforced at edit time.
 
 - Trajectory evals gain `max_tokens`: a run's tokens are read from its trace's model spans (or a case's recorded `tokens`), so CI fails a recorded run that spent more than its budget. The portal's Recent runs list shows each call's tokens in and out.

@@ -957,6 +957,21 @@
    "scope_unmatched": []
   },
   {
+   "id": ".agent-rfc/designs/judge-calibration.md",
+   "type": "design",
+   "status": "active",
+   "scope": [
+    "scripts/calibrate_judge.py",
+    "scripts/shadow-eval.py",
+    "scripts/eval_judge.py",
+    "scripts/test/test_calibrate_judge.py",
+    "scripts/test/test_shadow_eval.py",
+    "fixtures/judge_calibration_base.json",
+    "CHANGELOG.md"
+   ],
+   "scope_unmatched": []
+  },
+  {
    "id": ".agent-rfc/designs/kg-check-sees-tracked-guardrails.md",
    "type": "design",
    "status": "done",
@@ -3605,6 +3620,49 @@
     ],
     [
      2,
+     0
+    ]
+   ],
+   "signoff": true
+  },
+  {
+   "id": ".agent-rfc/reviews/judge-calibration.md",
+   "type": "review",
+   "passes": [
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     6,
+     1
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     8,
+     1
+    ],
+    [
+     9,
      0
     ]
    ],
@@ -8431,6 +8489,13 @@
    "symbols": 0
   },
   {
+   "id": "scripts/calibrate_judge.py",
+   "type": "file",
+   "loc": 286,
+   "in_kg": true,
+   "symbols": 11
+  },
+  {
    "id": "scripts/check_bare_except.py",
    "type": "file",
    "loc": 120,
@@ -8496,9 +8561,9 @@
   {
    "id": "scripts/eval_judge.py",
    "type": "file",
-   "loc": 316,
+   "loc": 332,
    "in_kg": true,
-   "symbols": 6
+   "symbols": 7
   },
   {
    "id": "scripts/evals_port.py",
@@ -8818,9 +8883,9 @@
   {
    "id": "scripts/shadow-eval.py",
    "type": "file",
-   "loc": 232,
+   "loc": 267,
    "in_kg": true,
-   "symbols": 6
+   "symbols": 8
   },
   {
    "id": "scripts/sync-ui-feedback.py",
@@ -8898,6 +8963,13 @@
    "loc": 78,
    "in_kg": true,
    "symbols": 3
+  },
+  {
+   "id": "scripts/test/test_calibrate_judge.py",
+   "type": "test",
+   "loc": 176,
+   "in_kg": true,
+   "symbols": 20
   },
   {
    "id": "scripts/test/test_check_bare_except.py",
@@ -9525,9 +9597,9 @@
   {
    "id": "scripts/test/test_shadow_eval.py",
    "type": "test",
-   "loc": 60,
+   "loc": 119,
    "in_kg": true,
-   "symbols": 5
+   "symbols": 11
   },
   {
    "id": "scripts/test/test_sovereign_residency.py",
@@ -10067,7 +10139,7 @@
    "to": ".agent-rfc/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 293
+   "resolves": 295
   },
   {
    "from": "REQ-B7",
@@ -11602,6 +11674,12 @@
   {
    "from": "scripts/test/test_breaker_fail_open.py",
    "to": "scripts/agent_logger.py",
+   "type": "exercises",
+   "kind": "derived"
+  },
+  {
+   "from": "scripts/test/test_calibrate_judge.py",
+   "to": "scripts/calibrate_judge.py",
    "type": "exercises",
    "kind": "derived"
   },
@@ -17474,6 +17552,18 @@
    "kind": "derived"
   },
   {
+   "from": "scripts/calibrate_judge.py",
+   "to": "scripts/_shared.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
+   "from": "scripts/calibrate_judge.py",
+   "to": "scripts/eval_judge.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
    "from": "scripts/circuit_breaker.py",
    "to": "scripts/_shared.py",
    "type": "imports",
@@ -18598,6 +18688,12 @@
   {
    "from": "scripts/test/test_breaker_fail_open.py",
    "to": "scripts/agent_logger.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
+   "from": "scripts/test/test_calibrate_judge.py",
+   "to": "scripts/calibrate_judge.py",
    "type": "imports",
    "kind": "derived"
   },
@@ -20044,16 +20140,16 @@
  ],
  "summary": {
   "counts": {
-   "file": 295,
-   "test": 223,
+   "file": 296,
+   "test": 224,
    "requirement": 65,
-   "design": 138,
-   "review": 149
+   "design": 139,
+   "review": 150
   },
   "edges": {
-   "imports:derived": 1202,
+   "imports:derived": 1205,
    "evidence:declared": 49,
-   "exercises:derived": 453
+   "exercises:derived": 454
   },
   "requirements": {
    "REQ-B1": {
@@ -20093,7 +20189,7 @@
    },
    "REQ-B6": {
     "title": "Explainability",
-    "evidence_files": 293,
+    "evidence_files": 295,
     "designs": null,
     "code_files": 0,
     "tests": 0

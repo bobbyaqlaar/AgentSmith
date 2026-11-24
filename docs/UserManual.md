@@ -427,6 +427,121 @@ a shell profile can override is not a source of truth.
 To try a different judge for one run, edit the role, run, and revert — or use a
 scratch repo. There is deliberately no ambient override.
 
+**Calibrate a judge before its scores gate anything.** `python3 scripts/calibrate_judge.py`
+judges a set of cases a person labelled (`fixtures/judge_calibration_base.json`, or
+`--cases` your own) and recommends `fail_below.shadow` (the pass mark shadow evals use per span,
+0.5 until declared) and `fail_below.golden` (the bar for a suite's average). `--judge <id>` tries a
+candidate before you declare it. It reports `calibrated`, `not fit` or `could not determine`, and
+changes no file. Step by step, on a new machine: Calibrating the judge on a new machine, below.
+
+### Calibrating the judge on a new machine
+
+A judge's score means something only against a threshold set for that judge. Two judges read the same rubric
+differently: one gives a sound answer 0.9, another 0.6. So after installing AgentSmith on a machine, or after
+changing the `judge` role, measure the judge against cases a person has labelled, and declare its thresholds.
+This takes about ten minutes on a laptop.
+
+You need: AgentSmith 4.1.0 or later installed by `install-ai-stack.sh` (it puts the scripts, the fixtures and
+the `.venv` under `~/.agent-framework`), Ollama running on the same machine, and a tenant directory with a
+`models.yaml` whose `judge` role is a local model. The commands below assume:
+
+```bash
+export AGENTSMITH_DIR=~/.agent-framework      # or an AgentSmith checkout that has its own .venv
+export TENANT_DIR=~/oil-price-demo            # the app whose judge you calibrate
+```
+
+#### 1. Pull the judge, and make room for it
+
+The judge must be a different model from the ones your app's roles use, so it never grades its own work. On an
+8 GB machine run one model at a time: unload the others first.
+
+```bash
+ollama pull falcon3:3b
+```
+
+```bash
+ollama ps
+```
+
+Unload anything `ollama ps` lists, for example:
+
+```bash
+ollama stop phi4-mini
+```
+
+Do not use a judge that needs more memory than the machine has free. A 7B model next to a 4 GB Docker stack on
+an 8 GB Mac can stop the whole machine (it did once, on the machine this guide was written on).
+
+#### 2. Check the judge answers at all
+
+```bash
+curl -s http://127.0.0.1:11434/v1/chat/completions -d '{"model":"falcon3:3b","messages":[{"role":"user","content":"Reply with JSON only: {\"score\": 1}"}]}'
+```
+
+An empty `content` here means this model will not work as a judge on this machine. Try another (step 3 lets you
+compare candidates) rather than calibrating one that does not answer.
+
+#### 3. Measure it
+
+From the tenant directory, so the tenant's `models.yaml` is the registry used:
+
+```bash
+cd "$TENANT_DIR" && "$AGENTSMITH_DIR/.venv/bin/python" "$AGENTSMITH_DIR/scripts/calibrate_judge.py" --out calibration.json
+```
+
+This judges 24 labelled cases twice (once as shadow evals ask, once as the golden suite asks): 48 calls, a few
+minutes on a small local model. To try a model before declaring it, add `--judge <model id>`.
+
+It ends with one of three verdicts:
+
+| Verdict | Exit | Meaning | What to do |
+|---|---|---|---|
+| `calibrated` | 0 | Every case judged; the judge agrees with the labels (kappa ≥ 0.6, agreement ≥ 80%) | Step 4 |
+| `not fit` | 1 | Every case judged, but the judge disagrees with people too often | Try another judge. Do not lower the minimums to pass |
+| `could not determine` | 2 | A judge call gave no verdict (unreachable, empty or broken JSON) | Read the named case in the report; check step 2; run again |
+
+Each line of output shows, per suite, the threshold, agreement, kappa, the mean score the judge gave to passing
+and to failing cases, and the four counts of judge against person. `judged at:` must show
+`http://127.0.0.1:11434/v1` — the judge ran on this machine.
+
+#### 4. Declare the thresholds
+
+On `calibrated`, the tool prints a line like:
+
+```yaml
+    fail_below: {shadow: 0.55, golden: 0.75}   # calibrated 2026-11-24 on set 3f2a…
+```
+
+Add it to the `judge` role in the tenant's `models.yaml`:
+
+```yaml
+  judge:
+    id: "falcon3:3b"
+    provider: ollama
+    endpoint: "${OLLAMA_BASE_URL}/v1"
+    cost_per_input_token: 0
+    cost_per_output_token: 0
+    degrade_to: null
+    fail_below: {shadow: 0.55, golden: 0.75}   # calibrated 2026-11-24 on set 3f2a…
+```
+
+From then on `run-evals.py` compares the golden suite's average with `golden`, and shadow evals mark a span
+failed below `shadow` (0.5 until you declare one). Keep `calibration.json`: it records the judge, where it ran,
+the exact set (by sha256) and every score, which is the evidence behind the two numbers.
+
+Use the numbers your machine produced, not the example above or another machine's: the same judge can score
+differently on a different build of Ollama or a different quantisation.
+
+#### 5. Make the set yours
+
+The shipped set is small (12 passing, 12 failing; half about the reference app's price forecast, half general).
+It is enough to tell a judge that works from one that does not. It is not enough to trust a threshold for a
+real app: `run-evals.py` calls 50 or more cases production-calibrated. Add cases from your own app — real
+inputs and outputs, each labelled `pass` or `fail` by a person, with one line saying why — and pass them with
+`--cases my_cases.json` (the same shape as `fixtures/judge_calibration_base.json`). Recalibrate
+whenever the judge model, its quantisation or the rubric changes.
+
+
 ### Additional Suites (Reliability Pack)
 
 Beyond the golden suite, the same entry point runs more suites (full operator

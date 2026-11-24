@@ -58,3 +58,62 @@ def test_judge_prompt_includes_no_reference_marker_for_shadow_cases():
     assert "What is 2 + 2?" in prompt
     assert "4" in prompt
     assert "judged from first principles" in prompt
+
+
+# ── Thresholds and judge errors (.agent-rfc/designs/judge-calibration.md) ──────
+
+
+def _run_with(monkeypatch, verdict: dict, declared_shadow_bar):
+    """run_shadow_eval over one production span with I/O, judged by a stub."""
+    se = _load_shadow_eval()
+    span = {"context": {"span_id": "span-1"},
+            "attributes": {"environment": "production", "input.value": "q", "output.value": "a"}}
+    annotations: list[tuple[str, dict, float]] = []
+    saved: dict = {}
+    monkeypatch.setattr(se, "_fetch_production_spans", lambda since_hours: [span])
+    monkeypatch.setattr(se, "_sample", lambda spans, rate: spans)
+    monkeypatch.setattr(se, "_resolve_judge_model", lambda: "stub-judge")
+    monkeypatch.setattr(se, "_load_sync_state", lambda: {})
+    monkeypatch.setattr(se, "_save_sync_state", lambda state: saved.update(state))
+    monkeypatch.setattr(se, "_annotate_shadow_result",
+                        lambda span_id, scored, pass_mark=0.5: annotations.append((span_id, scored, pass_mark)))
+    import eval_judge
+    monkeypatch.setattr(eval_judge, "run_judge", lambda prompt, model: dict(verdict))
+    from _shared import load_script
+    monkeypatch.setattr(load_script("run-evals"), "_registry_fail_below",
+                        lambda suite: declared_shadow_bar if suite == "shadow" else None)
+    stats = se.run_shadow_eval(sample_rate=1.0)
+    return stats, annotations, saved
+
+
+def test_a_judge_error_is_not_a_failed_span(monkeypatch):
+    stats, annotations, saved = _run_with(
+        monkeypatch, {"score": 0.0, "error": "judge 'x' returned no parseable JSON verdict"}, None)
+    assert stats["errors"] == 1 and stats["failed"] == 0 and stats["judged"] == 0
+    assert annotations == []  # nothing for the portal's promotion queue
+    assert "span-1" not in saved.get("shadow_evaluated_span_ids", [])  # judged again next run
+
+
+def test_the_declared_shadow_threshold_decides_pass_or_fail(monkeypatch):
+    stats, annotations, _ = _run_with(monkeypatch, {"score": 0.6}, 0.7)
+    assert stats["failed"] == 1  # 0.6 passed at the old fixed 0.5
+    assert annotations[0][2] == 0.7
+
+
+def test_without_a_declared_threshold_the_pass_mark_stays_one_half(monkeypatch):
+    stats, annotations, _ = _run_with(monkeypatch, {"score": 0.6}, None)
+    assert stats["failed"] == 0 and annotations[0][2] == 0.5
+
+
+def test_a_verdict_without_a_score_is_not_a_failed_span(monkeypatch):
+    stats, annotations, _ = _run_with(monkeypatch, {"quality_notes": "looks fine"}, None)
+    assert stats["errors"] == 1 and stats["failed"] == 0 and annotations == []
+
+
+def test_no_verdict_names_errors_and_missing_scores_only():
+    from eval_judge import no_verdict
+
+    assert no_verdict({"score": 0.0}) is None  # a real zero is a verdict
+    assert no_verdict({"score": 1}) is None
+    assert "boom" in no_verdict({"score": 0.0, "error": "boom"})
+    assert no_verdict({"score": "0.9"}) and no_verdict({"score": True}) and no_verdict({})

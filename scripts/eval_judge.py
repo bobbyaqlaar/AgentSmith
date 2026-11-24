@@ -202,6 +202,22 @@ def run_judge(prompt: str, judge_model: str) -> dict[str, Any]:
     return scored
 
 
+def no_verdict(scored: dict[str, Any]) -> Optional[str]:
+    """Why `scored` is not a verdict, or None when it is one.
+
+    A judge call that errored, or answered without a numeric `score`, says nothing
+    about the output it was shown. shadow-eval and calibrate_judge ask this first,
+    so neither reads "the judge said nothing" as a score of zero
+    (.agent-rfc/designs/judge-calibration.md). run-evals.py does not yet: a
+    parseable verdict with no `score` still becomes 0.0 there (S2-3)."""
+    if scored.get("error"):
+        return str(scored["error"])
+    score = scored.get("score")
+    if isinstance(score, bool) or not isinstance(score, (int, float)):
+        return f"the verdict carries no numeric score (got {score!r})"
+    return None
+
+
 def _as_context(raw: Any) -> str:
     """Normalise a case's `retrieved_context` into prompt text.
 

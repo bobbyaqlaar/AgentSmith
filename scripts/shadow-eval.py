@@ -117,7 +117,39 @@ def _sample(spans: list[dict], sample_rate: float) -> list[dict]:
     return sampled
 
 
-def _annotate_shadow_result(span_id: str, scored: dict) -> None:
+# The pass mark when the judge role declares none: the value this script always used.
+DEFAULT_SHADOW_PASS = 0.5
+
+
+def shadow_threshold() -> tuple[float, str]:
+    """(pass mark, where it came from). `fail_below.shadow` on the judge role in
+    models.yaml, as `scripts/calibrate_judge.py` recommends it for this judge; else
+    DEFAULT_SHADOW_PASS. Read through run-evals' own resolver, so the suites and the
+    shadow sampler cannot disagree on where a judge's threshold lives."""
+    from _shared import load_script
+
+    declared = load_script("run-evals")._registry_fail_below("shadow")
+    if declared is None:
+        return DEFAULT_SHADOW_PASS, "default (the judge role declares no readable fail_below.shadow)"
+    return declared, "fail_below.shadow on the judge role"
+
+
+def shadow_prompt(input_value: str, output_value: str) -> str:
+    """The prompt a shadow verdict comes from. One builder, used here and by
+    scripts/calibrate_judge.py, so a calibration measures exactly what this asks."""
+    from eval_judge import judge_prompt
+
+    return judge_prompt(
+        instructions=SHADOW_CRITERIA["instructions"],
+        historical_text="(none — shadow eval has no reference output)",
+        input_text=input_value,
+        expected_tool="any",
+        reference_output="(none — production span, judged from first principles)",
+        actual_output=output_value,
+    )
+
+
+def _annotate_shadow_result(span_id: str, scored: dict, pass_mark: float = DEFAULT_SHADOW_PASS) -> None:
     _phoenix_post(
         "/v1/span_annotations",
         {
@@ -127,7 +159,7 @@ def _annotate_shadow_result(span_id: str, scored: dict) -> None:
                     "annotator_kind": "LLM",
                     "span_id": span_id,
                     "result": {
-                        "label": "pass" if scored.get("score", 0.0) >= 0.5 else "fail",
+                        "label": "pass" if scored.get("score", 0.0) >= pass_mark else "fail",
                         "score": float(scored.get("score", 0.0)),
                         "explanation": scored.get("quality_notes", ""),
                     },
@@ -139,15 +171,17 @@ def _annotate_shadow_result(span_id: str, scored: dict) -> None:
 
 
 def run_shadow_eval(sample_rate: float = 0.05, since_hours: float = 24.0) -> dict:
-    from eval_judge import judge_prompt, run_judge
+    from eval_judge import no_verdict, run_judge
 
     judge_model = _resolve_judge_model()
+    pass_mark, pass_source = shadow_threshold()
     stats = {"sampled": 0, "judged": 0, "failed": 0, "skipped": 0, "errors": 0}
 
     print(
         f"🌗 Shadow eval — sampling {sample_rate:.0%} of production traces "
         f"(last {since_hours}h) from {PHOENIX_ENDPOINT}"
     )
+    print(f"   Pass mark {pass_mark:.2f} — {pass_source}")
 
     spans = _fetch_production_spans(since_hours)
     if not spans:
@@ -176,28 +210,29 @@ def run_shadow_eval(sample_rate: float = 0.05, since_hours: float = 24.0) -> dic
             stats["skipped"] += 1
             continue
 
-        prompt = judge_prompt(
-            instructions=SHADOW_CRITERIA["instructions"],
-            historical_text="(none — shadow eval has no reference output)",
-            input_text=input_value,
-            expected_tool="any",
-            reference_output="(none — production span, judged from first principles)",
-            actual_output=output_value,
-        )
-        scored = run_judge(prompt, judge_model)
+        scored = run_judge(shadow_prompt(input_value, output_value), judge_model)
+        missing = no_verdict(scored)
+        if missing:
+            # The judge did not answer: not a verdict on the span. Not annotated, not
+            # counted as failed, and not marked evaluated, so the next run judges it.
+            # It used to be annotated `fail` at score 0.0 and never looked at again,
+            # which put a judge outage in the portal's promotion queue as a finding.
+            print(f"   ⚠️  {span_id}: no verdict — {missing[:160]}")
+            stats["errors"] += 1
+            continue
 
         try:
-            _annotate_shadow_result(span_id, scored)
+            _annotate_shadow_result(span_id, scored, pass_mark)
         except Exception as exc:
             print(f"   ⚠️  Failed to write shadow_eval annotation for {span_id}: {exc}")
             stats["errors"] += 1
             continue
 
         stats["judged"] += 1
-        if scored.get("score", 0.0) < 0.5:
+        if scored.get("score", 0.0) < pass_mark:
             stats["failed"] += 1
         already_evaluated.add(span_id)
-        status = "✅" if scored.get("score", 0.0) >= 0.5 else "❌"
+        status = "✅" if scored.get("score", 0.0) >= pass_mark else "❌"
         print(f"   {status} {span_id} score={scored.get('score', 0.0):.2f}")
 
     state["shadow_evaluated_span_ids"] = list(already_evaluated)
