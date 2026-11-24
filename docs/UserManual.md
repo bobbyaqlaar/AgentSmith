@@ -1899,12 +1899,16 @@ agentsmith tenant init oil-price-demo --stack python-fastapi
 ```bash
 # Run from: $REPO_DIR/oil-price-demo
 cp -r $AGENTSMITH_DIR/examples/oil-price-agent/. .
-
-# Copy the model registry — defines which LLM each model_hint routes to.
-# Without this, the worker falls back to built-in defaults which may reference
-# deprecated model IDs and cause 400 errors from the Anthropic/OpenAI API.
-cp $AGENTSMITH_DIR/agentsmith/models.yaml .
 ```
+
+The copy includes the app's own `models.yaml`: every role on local Ollama (`phi4-mini`, `qwen3:4b`, and
+`falcon3:3b` as the judge), so nothing leaves the machine. Pull them before the first run:
+
+```bash
+ollama pull phi4-mini && ollama pull qwen3:4b && ollama pull falcon3:3b
+```
+
+To route a role to a hosted model instead, edit that role in `models.yaml` and add its key to `.env`.
 
 **Step 3 — Create the tenant `.env`**
 
@@ -1912,7 +1916,7 @@ cp $AGENTSMITH_DIR/agentsmith/models.yaml .
 # Run from: $REPO_DIR/oil-price-demo
 cat > .env << 'EOF'
 TENANT_ID=oil-price-demo
-ANTHROPIC_API_KEY=sk-ant-...          # or OPENAI_API_KEY
+OLLAMA_BASE_URL=http://localhost:11434   # every role in models.yaml is local; no provider key
 AGENT_PHOENIX_ENDPOINT=http://localhost:6006
 OPS_PORTAL_URL=http://localhost:3000
 OPS_PORTAL_TOKEN=<this app's Ops token: Administration › Apps › the app › Ops token>
@@ -1989,8 +1993,8 @@ python3 trigger_workflow.py    # submits the workflow and waits for result
 > `http://localhost:8233` (Workflows → select the run → Terminate), then re-run.
 > See the Troubleshooting section for the CLI alternative.
 
-The `95` outlier in the default price series is deliberate — it's >3 standard
-deviations from the rest, which trips the HITL gate. The workflow pauses and
+The `95` outlier in the default price series is deliberate — it's more than 3 standard
+deviations from the prices before it, which trips the HITL gate. The workflow pauses and
 waits for an approval signal for up to 24h. Resolve it from a second terminal:
 
 ```bash
@@ -1999,6 +2003,138 @@ set -a && source .env && set +a
 python3 resolve_hitl.py           # approve (default)
 python3 resolve_hitl.py --reject  # or reject
 ```
+
+**On a compliance profile** the same gate goes to the portal instead: `trigger_workflow.py` sees the profile
+and opens a recorded request (`run_with_hitl_gate(..., compliance=True)`), set `REQUESTED_BY` to the requester's
+sign-in email, and a different person decides it in **Ops › Human decisions**; the decision reaches the workflow
+through the app's replay webhook. `resolve_hitl.py` cannot answer such a gate. The whole round trip on one
+machine, with local models only: On one machine, with local models only (Stage 2), below.
+
+### On one machine, with local models only (Stage 2)
+
+The whole loop on owned hardware: no cloud deployment, no closed-weight model, no provider key. Proven on an
+Apple M3 with 8 GB (Docker capped at 4 GB) on 2026-11-23; follow it on a second machine to repeat the proof.
+Every address below is on the machine itself.
+
+**1. Ollama: local only, one model at a time.** Set these where Ollama's server reads its environment (on macOS,
+`launchctl setenv`, then quit and reopen the Ollama app), then pull the models:
+
+```bash
+launchctl setenv OLLAMA_NO_CLOUD 1
+```
+
+```bash
+launchctl setenv OLLAMA_MAX_LOADED_MODELS 1
+```
+
+```bash
+ollama pull phi4-mini && ollama pull qwen3:4b && ollama pull falcon3:3b
+```
+
+`OLLAMA_NO_CLOUD` stops the server's own calls to ollama.com (cloud models, model recommendations). Never bind a
+role to a `:cloud` model. On 8 GB, keep models of 4B parameters or fewer: a 7B model loaded beside a 4 GB Docker
+stack stopped the whole machine once.
+
+**2. The stack.** In the AgentSmith checkout, add to `.env` (values of your own; never commit them):
+
+```bash
+# Run from: AgentSmith root
+echo "AUDIT_LOG_HMAC_KEY=$(openssl rand -hex 32)" >> .env
+```
+
+and declare the portal's sign-ins in `OPS_PORTAL_USERS` (a JSON list of `{username, password, grants}`): an
+administrator, and a reviewer whose username is their e-mail with `{"role": "hitl_reviewer", "apps":
+["oil-price-demo"]}`. The requester and the reviewer must be different people. Without `AUDIT_LOG_HMAC_KEY` the
+portal refuses every audit write, and so every human decision.
+
+```bash
+docker compose up -d
+```
+
+```bash
+docker compose exec portal node --experimental-strip-types scripts/migrate.ts
+```
+
+```bash
+temporal server start-dev --ip 127.0.0.1 --db-filename ~/.temporal/stage2.db
+```
+
+**3. The app.** Create it outside the AgentSmith checkout as Step 1 and Step 2 above say (the copy brings its own
+local `models.yaml`), then put it on the `dubai-gov` profile. The declaration can live anywhere the worker can read;
+`AGENTSMITH_COMPLIANCE_FILE` names it. Start from `templates/compliance/dubai-gov/compliance.json`, set
+`boundary.hosts` to `["127.0.0.1", "localhost"]`, every sink to `127.0.0.1`, and replace every `REPLACE_ME`.
+
+In the portal, **Administration › Apps › Register an app** (`oil-price-demo`), then on its page issue the **Ops
+token** and the **Replay signing key**. The app's `.env`:
+
+```bash
+# $REPO_DIR/oil-price-demo/.env — local only
+TENANT_ID=oil-price-demo
+ENVIRONMENT=production
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+AGENT_PHOENIX_ENDPOINT=http://127.0.0.1:6006
+TEMPORAL_ADDRESS=127.0.0.1:7233
+DATABASE_URL=postgresql://phoenix:phoenix@127.0.0.1:5433/agenticframework
+BUDGET_BACKEND=postgres
+IDEMPOTENCY_BACKEND=postgres
+OPS_PORTAL_URL=http://127.0.0.1:3000
+OPS_PORTAL_TOKEN=<the Ops token the portal issued>
+REPLAY_WEBHOOK_SECRET=<the replay key the portal issued>
+COMPLIANCE_PROFILE=dubai-gov
+AGENTSMITH_COMPLIANCE_FILE=<absolute path to your compliance.json>
+COMPLIANCE_RECORD_KEY=<openssl rand -hex 32>
+PREDICTION_DATA_CLASS=confidential
+PORT=8081
+```
+
+`PREDICTION_DATA_CLASS=confidential` makes the profile check every model call's endpoint against the boundary and
+record it with its host, which is the in-band evidence that the model ran on this machine.
+
+The portal runs in Docker and reaches the app's webhook on the host. The Ops `settings` message accepts only an
+`https` URL, so on one machine set it in the database once:
+
+```bash
+docker exec agenticframework-db psql -U phoenix -d agenticframework -c "UPDATE tenants SET replay_webhook_url='http://host.docker.internal:8090/replay' WHERE tenant_id='oil-price-demo'"
+```
+
+**4. Run it with nothing from your shell.** Start each process from an empty environment plus the app's `.env`,
+so no key exported in your profile can reach it:
+
+```bash
+# Run from: $REPO_DIR/oil-price-demo, three terminals
+env -i PATH=/usr/bin:/bin HOME=$HOME AGENTSMITH_DIR=$AGENTSMITH_DIR PYTHONPATH=$AGENTSMITH_DIR PYTHONUNBUFFERED=1 bash -c 'set -a; . ./.env; set +a; exec '"$AGENTSMITH_DIR"'/.venv/bin/python worker.py'
+```
+
+```bash
+env -i PATH=/usr/bin:/bin HOME=$HOME AGENTSMITH_DIR=$AGENTSMITH_DIR PYTHONPATH=$AGENTSMITH_DIR bash -c 'set -a; . ./.env; set +a; exec '"$AGENTSMITH_DIR"'/.venv/bin/python '"$AGENTSMITH_DIR"'/agentsmith/replay_webhook_server.py 8090'
+```
+
+```bash
+env -i PATH=/usr/bin:/bin HOME=$HOME AGENTSMITH_DIR=$AGENTSMITH_DIR PYTHONPATH=$AGENTSMITH_DIR REQUESTED_BY=<requester e-mail> WORKFLOW_ID=stage2-run-1 bash -c 'set -a; . ./.env; set +a; exec '"$AGENTSMITH_DIR"'/.venv/bin/python trigger_workflow.py'
+```
+
+The default series trips the gate. Sign in as the reviewer, open **Ops › Human decisions**, give a reason and
+approve; the trigger's terminal prints the result. **Ops › Apps › oil-price-demo › Decision trail** shows the
+model call (host `127.0.0.1`), the request, and the decision with the reviewer's name.
+
+**5. Check nothing left the machine.** While a run is in progress, list every socket with a non-loopback peer, on
+the host and inside each container:
+
+```bash
+lsof -nP -iTCP -iUDP | grep -- '->' | grep -v -e '->127\.' -e '->\[::1\]'
+```
+
+```bash
+for c in agenticframework-portal agenticframework-phoenix agenticframework-db; do echo "== $c"; docker exec $c cat /proc/net/tcp; done
+```
+
+On the host, nothing from `Python` (the worker and the webhook), `ollama` or `temporal` may appear; other
+applications (a browser, a sync client) are yours to account for. In `/proc/net/tcp` the third column is the
+remote address in little-endian hex: `0100007F` is 127.0.0.1, a Docker network address ends `18AC` (172.24.x.x,
+written backwards) and `FE41A8C0` is 192.168.65.254, the host. Anything else is a finding. Repeat both during the
+judge's run in step 6.
+
+**6. Calibrate the judge**, as in Calibrating the judge on a new machine (above), from the app's directory.
 
 ---
 

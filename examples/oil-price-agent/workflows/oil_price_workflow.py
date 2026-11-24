@@ -34,6 +34,11 @@ distinct because they answer different questions:
     redesign) on the order-placement step specifically, since that's the
     step a downstream system could plausibly reject on a bad field.
 
+On a compliance profile the approval gate is `run_with_hitl_gate(...,
+compliance=True)` instead (the `compliance` input, set by trigger_workflow.py):
+a recorded request in the portal's HITL queue, answered only by a named
+reviewer who did not ask for it.
+
 This is a reference implementation: copy this directory into your own
 tenant repository rather than deploying it from AgentSmith/examples
 (§28).
@@ -65,6 +70,14 @@ class OilPriceWorkflowInput:
     tenant_id: str
     workflow_run_id: str
     price_series: list
+    # The requester's sign-in email. On a compliance profile the portal refuses a
+    # reviewer deciding a request they made themselves.
+    requested_by: str = ""
+    # Whether the approval gate runs on the compliance profile: a recorded request
+    # in the portal's HITL queue, answered only by a named reviewer. Decided by the
+    # caller (trigger_workflow.py reads the profile) and passed in, because workflow
+    # code must replay the same way forever — it reads no file and no environment.
+    compliance: bool = False
 
 
 @workflow.defn
@@ -93,12 +106,34 @@ class OilPricePredictionWorkflow(BaseAgentWorkflow):
 
         prediction = await workflow.execute_activity(
             "run_prediction_activity",
-            {**ingestion, "workflow_run_id": input.workflow_run_id},
+            {**ingestion, "workflow_run_id": input.workflow_run_id, "requested_by": input.requested_by},
             start_to_close_timeout=timedelta(minutes=10),
         )
 
         if not prediction.get("needs_hitl"):
             return await self._decide(input.tenant_id, prediction)
+
+        if input.compliance:
+            # The gate on the compliance profile: a record is written before the
+            # review is asked for, the request reaches the portal's HITL queue, and
+            # only a named reviewer's decision about THIS input answers it
+            # (`hitl_decide`, signed by the portal, delivered by the app's replay
+            # webhook). Approved, it runs decide_action_activity directly; a payload
+            # that activity rejects fails the run rather than parking it for an edit.
+            result = await self.run_with_hitl_gate(
+                None,
+                prediction,
+                "decide_action_activity",
+                prediction,
+                "dlq_enqueue_activity",
+                gate_result=prediction,
+                tenant_id=input.tenant_id,
+                gate_id="prediction-approval-gate",
+                compliance=True,
+            )
+            if isinstance(result, dict):
+                return result
+            return {"status": "rejected" if result.status == "failed" else result.status, **prediction}
 
         # Approve/reject gate. The WAIT and the CONSUME come from the base
         # class (await_hitl_approval); only the control flow around them is

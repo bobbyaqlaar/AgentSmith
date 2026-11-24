@@ -12,7 +12,7 @@ IngestionAgent  →  PredictionAgent  →  DecisionAgent
 
 ## HITL Triggers
 
-- Price anomaly > 3 standard deviations: pause workflow, alert ops team
+- Price anomaly > 3 standard deviations from the prices before it: pause workflow, alert ops team
 - Model confidence < 0.6: pause for human review before order
 
 ## Temporal Workflow
@@ -24,7 +24,11 @@ See `../workflows/oil_price_workflow.py` and `../workflows/activities.py`.
 and demonstrates both of the framework's HITL patterns:
 - The price-anomaly/low-confidence gate above waits via the inherited
   `await_hitl_approval(gate_id)`, which consumes the approval so it cannot
-  also satisfy a later gate. `run_with_hitl_gate` itself is not used here
+  also satisfy a later gate. On a compliance profile (`trigger_workflow.py`
+  passes `compliance=True` when the app is on one) it is
+  `run_with_hitl_gate(..., compliance=True)` instead: the request is recorded,
+  appears in the portal's HITL queue with who asked (`REQUESTED_BY`), and only
+  a different, named reviewer's decision answers it. `run_with_hitl_gate` itself is not used here
   because it resumes by executing one named activity, and this pipeline's
   resume step is another framework method (`run_with_recoverable_step`).
   The control flow stays in the workflow; the wait and the consume do not.
