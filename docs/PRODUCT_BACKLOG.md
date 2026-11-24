@@ -103,6 +103,28 @@ no closed-weight model. The earlier plan used KYC Sentinel's cloud staging (Clou
 | 19 | **A kill switch (gap 4):** an app or agent stopped from the portal, the gateway refusing its calls | Claude |
 | 20 | Publish the article, with the screenshots from step 17 | Owner |
 
+#### What standing up Stage 2 on one Mac found (2026-11-23, track B)
+
+Found while running the reference example on owned hardware (M3, 8 GB, Ollama, no cloud key). Each is open unless
+marked; the evidence is in `.agent-rfc/reviews/judge-calibration.md` and the Stage 2 notes.
+
+| # | Finding | Where | Status |
+|---|---|---|---|
+| S2-1 | Shadow evals cannot judge the gateway's own production traces: LLM spans carry no `input.value`/`output.value`, `environment` is on the Resource not the span, and production redaction keeps 50 characters (full text only in the encrypted HITL blob, which shadow-eval does not read). The portal's suggested promotions depend on the same fields | `agentsmith/llm_gateway.py`, `scripts/shadow-eval.py`, `portal/lib/promotions.ts` | Open — owner to choose the fix |
+| S2-2 | Shadow evals passed or failed at a fixed 0.5 and read a judge that gave no verdict as a failed span | `scripts/shadow-eval.py` | Fixed (`judge-calibration`) |
+| S2-3 | `run-evals.py` reads a parseable verdict with no `score` and no `error` as 0.0 (the sibling `judge-calibration` did not cover) | `scripts/run-evals.py` row building | Open |
+| S2-4 | The eval judge is reached through `scripts/cost_router.py`, not `agentsmith/llm_gateway.py`: same registry and boundary check, different code path | eval scripts | Open — decide whether evals move onto the gateway |
+| S2-5 | Reference example: the 3σ anomaly check includes the latest price in the mean and σ, so with fewer than 11 points it can never fire (max z = (n−1)/√n, 1.79 for the default five) | `examples/oil-price-agent/workflows/activities.py` | Open |
+| S2-6 | Reference example: `json.loads` on the model's answer fails on a fenced JSON block, which small local models write; confidence falls to 0 and the HITL gate trips for the wrong reason | same | Open |
+| S2-7 | Reference example: its gate uses the unaddressed `hitl_approved` signal, so it can never reach the portal's HITL queue; a portal round trip needs `run_with_hitl_gate(compliance=True)`, `requested_by`, and the compliance and DLQ activities registered | `examples/oil-price-agent/` | Open (done in the Stage 2 tenant copy) |
+| S2-8 | Reference example declares `framework.version: "1.0.0"`, so every start warns of a MAJOR boundary | `examples/oil-price-agent/.agenticframework/tenant.yaml` | Open |
+| S2-9 | A single-machine install cannot declare its replay webhook through the Ops `settings` message (https only), so the URL is set in the database by hand; a portal in Docker reaches the host as `host.docker.internal` | `agentsmith/ops_contract.py`, `docs/UserManual.md` | Open |
+| S2-10 | The portal refuses every audit write, and so every HITL decision, without `AUDIT_LOG_HMAC_KEY`; the Compose stack starts without one and nothing says so until a decision fails | `docker-compose.yml`, `portal/lib/auditSignature.ts` | Open |
+| S2-11 | Portal → Phoenix trace export fails ("Unsupported Media Type"); a worker's metrics export to Phoenix answers 405 (Phoenix takes traces only), in every worker log | `portal/instrumentation.node.ts`, `agentsmith/tracing.py` | Open |
+| S2-12 | The edit gate refused a write to `.agenticframework/compliance.json` in a directory outside this repository that has no gates: it matches by path name | `scripts/process_gate.py` (pre-edit) | Open |
+| S2-13 | The reference replay webhook binds `0.0.0.0`; on a laptop that is every network the laptop joins | `agentsmith/replay_webhook_server.py` | Open |
+| S2-14 | The shared portal database holds about thirty `audit-test-*` apps written by test runs | portal DB tests | Open |
+
 ### KYC Sentinel "Running live": the earlier, cloud plan (superseded 2026-11-11)
 
 Kept for its lessons on judge quotas and Cloud Run; the live proof now runs on owned hardware (Stage 2, step 16).

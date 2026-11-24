@@ -203,10 +203,12 @@
         "_phoenix_post",
         "_fetch_production_spans",
         "_sample",
+        "shadow_threshold",
+        "shadow_prompt",
         "_annotate_shadow_result",
         "run_shadow_eval"
       ],
-      "last_modified": "2026-11-11T20:22:05Z",
+      "last_modified": "2026-11-29T11:43:44Z",
       "id": "scripts/shadow-eval.py"
     },
     {
@@ -1224,11 +1226,12 @@
         "_context_block",
         "judge_prompt",
         "run_judge",
+        "no_verdict",
         "_as_context",
         "criteria_digest",
         "judge_case"
       ],
-      "last_modified": "2026-11-11T20:22:05Z",
+      "last_modified": "2026-11-29T11:43:44Z",
       "id": "scripts/eval_judge.py"
     },
     {
@@ -4347,9 +4350,15 @@
         "test_sample_is_deterministic_across_runs",
         "test_sample_rate_roughly_matches_requested_fraction",
         "test_sample_disjoint_at_zero_and_full_rate",
-        "test_judge_prompt_includes_no_reference_marker_for_shadow_cases"
+        "test_judge_prompt_includes_no_reference_marker_for_shadow_cases",
+        "_run_with",
+        "test_a_judge_error_is_not_a_failed_span",
+        "test_the_declared_shadow_threshold_decides_pass_or_fail",
+        "test_without_a_declared_threshold_the_pass_mark_stays_one_half",
+        "test_a_verdict_without_a_score_is_not_a_failed_span",
+        "test_no_verdict_names_errors_and_missing_scores_only"
       ],
-      "last_modified": "2026-11-11T20:22:05Z",
+      "last_modified": "2026-11-29T11:43:44Z",
       "id": "scripts/test/test_shadow_eval.py"
     },
     {
@@ -10915,6 +10924,69 @@
       "id": "rfc:reviews/vacuous-sweep-guards.md"
     },
     {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "CasesUnusable",
+        "load_cases",
+        "kappa",
+        "best_threshold",
+        "_floor_to_grid",
+        "summarise",
+        "calibrate",
+        "_live_judge",
+        "_yaml_hint",
+        "main",
+        "judge"
+      ],
+      "last_modified": "2026-11-29T11:43:44Z",
+      "id": "scripts/calibrate_judge.py"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_cases",
+        "_scores",
+        "test_a_judge_that_agrees_with_people_is_calibrated",
+        "test_a_judge_that_scores_everything_alike_is_not_fit",
+        "test_a_judge_that_inverts_the_labels_is_not_fit",
+        "test_one_errored_verdict_makes_the_run_undetermined_and_is_never_compared",
+        "test_a_verdict_without_a_numeric_score_is_an_error_not_a_zero",
+        "test_golden_bar_is_below_the_passing_mean_and_above_the_failing_one",
+        "test_no_golden_bar_when_failing_cases_clear_it",
+        "test_kappa_matches_a_worked_example",
+        "test_ties_take_the_middle_of_the_longest_run",
+        "test_an_unusable_set_is_refused_before_any_judge_call",
+        "test_the_shipped_set_loads_and_is_balanced",
+        "test_main_exits_2_on_an_unusable_set_without_calling_a_judge",
+        "test_main_writes_the_report_and_exits_with_the_verdict",
+        "test_a_judge_that_cannot_be_set_up_is_undetermined_not_unfit",
+        "test_the_report_records_the_bars_it_was_judged_against",
+        "test_kappa_alone_can_make_a_judge_unfit",
+        "judge",
+        "broken"
+      ],
+      "last_modified": "2026-11-29T11:43:44Z",
+      "id": "scripts/test/test_calibrate_judge.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Judge calibration: measure a judge against labelled cases, and set the eval thresholds from it",
+      "source_file": ".agent-rfc/designs/judge-calibration.md",
+      "pillar": null,
+      "created_at": "2026-11-24T17:28:11Z",
+      "id": "rfc:designs/judge-calibration.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 judge calibration (`.agent-rfc/designs/judge-calibration.md`)",
+      "source_file": ".agent-rfc/reviews/judge-calibration.md",
+      "pillar": null,
+      "created_at": "2026-11-24T17:28:12Z",
+      "id": "rfc:reviews/judge-calibration.md"
+    },
+    {
       "node_type": "Guardrail",
       "title": "The four majors of the 4.1.0 review's second pass",
       "source_file": ".agent-rfc/designs/review-pass2-majors.md",
@@ -17215,6 +17287,21 @@
       "edge_type": "IMPORTS",
       "source": "portal/app/admin/apps/[id]/page.tsx",
       "target": "portal/lib/tenants.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/calibrate_judge.py",
+      "target": "scripts/eval_judge.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/calibrate_judge.py",
+      "target": "scripts/_shared.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_calibrate_judge.py",
+      "target": "scripts/calibrate_judge.py"
     },
     {
       "edge_type": "IMPORTS",
