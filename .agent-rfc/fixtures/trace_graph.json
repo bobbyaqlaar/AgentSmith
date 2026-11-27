@@ -10259,7 +10259,7 @@
    "to": ".agent-rfc/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 303
+   "resolves": 299
   },
   {
    "from": "REQ-B7",
