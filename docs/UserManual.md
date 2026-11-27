@@ -456,7 +456,7 @@ The judge must be a different model from the ones your app's roles use, so it ne
 8 GB machine run one model at a time: unload the others first.
 
 ```bash
-ollama pull falcon3:3b
+ollama pull gemma3:4b
 ```
 
 ```bash
@@ -470,16 +470,21 @@ ollama stop phi4-mini
 ```
 
 Do not use a judge that needs more memory than the machine has free. A 7B model next to a 4 GB Docker stack on
-an 8 GB Mac can stop the whole machine (it did once, on the machine this guide was written on).
+an 8 GB Mac can stop the whole machine (it did once, on the machine this guide was written on). `gemma3:4b`
+(3.5 GB loaded) fits there, just: free memory fell to 3% while it loaded. Close other apps first, and watch
+`memory_pressure` during the first run.
 
 #### 2. Check the judge answers at all
 
 ```bash
-curl -s http://127.0.0.1:11434/v1/chat/completions -d '{"model":"falcon3:3b","messages":[{"role":"user","content":"Reply with JSON only: {\"score\": 1}"}]}'
+curl -s http://127.0.0.1:11434/v1/chat/completions -d '{"model":"gemma3:4b","messages":[{"role":"user","content":"Reply with JSON only: {\"score\": 1}"}]}'
 ```
 
-An empty `content` here means this model will not work as a judge on this machine. Try another (step 3 lets you
-compare candidates) rather than calibrating one that does not answer.
+An empty `content` here means this model will not work as a judge on this machine. Try another (step 3 lets
+you compare candidates) rather than calibrating one that does not answer. One prompt is not enough to clear a
+model: `falcon3:3b`, the framework's default judge, answers this one, then gave an empty verdict to 19 of the 48
+calibration calls on the machine this guide was written on. `gemma3:4b` answered all 48.
+
 
 #### 3. Measure it
 
@@ -1902,10 +1907,11 @@ cp -r $AGENTSMITH_DIR/examples/oil-price-agent/. .
 ```
 
 The copy includes the app's own `models.yaml`: every role on local Ollama (`phi4-mini`, `qwen3:4b`, and
-`falcon3:3b` as the judge), so nothing leaves the machine. Pull them before the first run:
+`gemma3:4b` as the judge, calibrated on one 8 GB machine), so nothing leaves the machine. Pull them before
+the first run:
 
 ```bash
-ollama pull phi4-mini && ollama pull qwen3:4b && ollama pull falcon3:3b
+ollama pull phi4-mini && ollama pull qwen3:4b && ollama pull gemma3:4b
 ```
 
 To route a role to a hosted model instead, edit that role in `models.yaml` and add its key to `.env`.
@@ -2016,23 +2022,27 @@ The whole loop on owned hardware: no cloud deployment, no closed-weight model, n
 Apple M3 with 8 GB (Docker capped at 4 GB) on 2026-11-23; follow it on a second machine to repeat the proof.
 Every address below is on the machine itself.
 
-**1. Ollama: local only, one model at a time.** Set these where Ollama's server reads its environment (on macOS,
-`launchctl setenv`, then quit and reopen the Ollama app), then pull the models:
+**1. Ollama: local only, one model at a time.** Run Ollama's server yourself, not the Ollama app: the app
+(0.40.17 on macOS) starts its server with its own `OLLAMA_NO_CLOUD=0`, whatever `launchctl setenv` says. Quit
+the Ollama app (menu bar › Quit Ollama), then start the server from a clean environment on loopback only:
 
 ```bash
-launchctl setenv OLLAMA_NO_CLOUD 1
+nohup env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 OLLAMA_MAX_LOADED_MODELS=1 "$(command -v ollama)" serve > ~/ollama-serve.log 2>&1 &
+```
+
+Check that cloud is off (the log line reads `Ollama cloud disabled: true`), then pull the models:
+
+```bash
+grep "cloud disabled" ~/ollama-serve.log
 ```
 
 ```bash
-launchctl setenv OLLAMA_MAX_LOADED_MODELS 1
+ollama pull phi4-mini && ollama pull qwen3:4b && ollama pull gemma3:4b
 ```
 
-```bash
-ollama pull phi4-mini && ollama pull qwen3:4b && ollama pull falcon3:3b
-```
-
-`OLLAMA_NO_CLOUD` stops the server's own calls to ollama.com (cloud models, model recommendations). Never bind a
-role to a `:cloud` model. On 8 GB, keep models of 4B parameters or fewer: a 7B model loaded beside a 4 GB Docker
+`OLLAMA_NO_CLOUD` stops the server's own calls to ollama.com (cloud models, model recommendations). To go back
+to the app: stop that server (`pkill -f "ollama serve"`) and open the Ollama app. Never bind a role to a
+`:cloud` model. On 8 GB, keep models of 4B parameters or fewer: a 7B model loaded beside a 4 GB Docker
 stack stopped the whole machine once.
 
 **2. The stack.** In the AgentSmith checkout, add to `.env` (values of your own; never commit them):

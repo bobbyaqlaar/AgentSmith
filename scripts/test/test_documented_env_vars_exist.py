@@ -60,6 +60,9 @@ ALLOWED = {
     # pip's own index setting, named in the manual's "Keeping the build side on your own
     # machines" as what a team points at its mirror. pip reads it; AgentSmith does not.
     "PIP_INDEX_URL",
+    # Ollama's own server setting (stops its calls to ollama.com), named in the manual's
+    # Stage 2 section as how to start the server. Ollama reads it; AgentSmith does not.
+    "OLLAMA_NO_CLOUD",
     # Read only by the machine-wide git hooks 3.0.0 retired (vendoring-retired.md).
     # CHANGELOG.md narrates them as history, which is not a claim that they work.
     "AGENTSMITH_AUTOPUSH",

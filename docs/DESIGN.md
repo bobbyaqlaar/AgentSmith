@@ -1310,6 +1310,7 @@ AgentSmith/
 │   ├── mutation_check.py        # Curated mutation testing — the guards, and proof their tests bite
 │   ├── security/                # Harness internals: registry.py, report.py, runners/, schemas/
 │   ├── eval_judge.py            # Shared LLM-judge path (run-evals + shadow-eval)
+│   ├── calibrate_judge.py       # Measures the judge against labelled cases; recommends its fail_below
 │   ├── shadow-eval.py           # 5% post-hoc production-trace sampler (the Evaluation Framework section)
 │   ├── send_dev_record.py       # The gate's record (`process_gate.py ci --json`) → the portal's Dev workspace
 │   ├── delivery_model.py        # Delivery Model soft gate (ok|warn|skip)
@@ -1427,10 +1428,12 @@ AgentSmith/
 │   ├── fairness_evals_base.json
 │   ├── hallucination_evals_base.json
 │   ├── rag_poison_base.json       # SEC-RAG-001: poisoned/benign document twins
+│   ├── judge_calibration_base.json # 24 person-labelled cases calibrate_judge.py measures a judge on
 │   ├── *_judge_criteria_base.json
 │   └── security/                # P12: control_registry.json, adversarial/PII/injection cases,
 │                                #   atlas_technique_map.json, tenant .agent-rfc/security templates
 ├── docs/
+│   ├── assets/                  # Screenshots the manual cites (stage2/: the Stage 2 proof)
 │   ├── DESIGN.md                # This document — the design, and the reasons it is this way
 │   ├── UserManual.md            # Using AgentSmith, and operating it across its lifecycle
 │   ├── PRODUCT_BACKLOG.md       # What is open, one row per item

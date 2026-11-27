@@ -124,6 +124,8 @@ marked; the evidence is in `.agent-rfc/reviews/judge-calibration.md` and the Sta
 | S2-12 | The edit gate refused a write to `.agenticframework/compliance.json` in a directory outside this repository that has no gates: it matches by path name | `scripts/process_gate.py` (pre-edit) | Open |
 | S2-13 | The reference replay webhook binds `0.0.0.0`; on a laptop that is every network the laptop joins | `agentsmith/replay_webhook_server.py` | Open |
 | S2-14 | The shared portal database holds about thirty `audit-test-*` apps written by test runs | portal DB tests | Open |
+| S2-15 | The framework's default judge, `falcon3:3b`, cannot be calibrated on Ollama 0.40.17: it gave no verdict to 19 of 48 calibration calls at temperature 0; a trial at 0.2 with a fixed seed still left 15 of 48 empty (identical across runs), so it was not kept. `gemma3:4b` calibrated (shadow kappa 0.67, golden 0.92, two identical runs) and is the reference example's judge; the framework default is unchanged | `agentsmith/models.yaml` (judge), `scripts/eval_judge.py` | Open |
+| S2-16 | Ollama.app 0.40.17 starts its server with `OLLAMA_NO_CLOUD=0` whatever `launchctl setenv` says (its own setting, `disable_ollama_cloud`, wins); the Stage 2 step now runs `ollama serve` directly | `docs/UserManual.md` › Stage 2 step 1 | Fixed |
 
 ### KYC Sentinel "Running live": the earlier, cloud plan (superseded 2026-11-11)
 

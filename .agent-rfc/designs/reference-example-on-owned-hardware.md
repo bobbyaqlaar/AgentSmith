@@ -3,6 +3,7 @@ status: active
 scope:
   - examples/oil-price-agent/**
   - agentsmith/test/test_reference_example.py
+  - scripts/test/test_documented_env_vars_exist.py
   - CHANGELOG.md
 ---
 # The reference example runs on owned hardware, and reaches the portal's HITL queue
@@ -64,8 +65,14 @@ and `compliance = agentsmith.compliance.profile_active()`, decided once, outside
 (`moderation.hook: agents.moderation:classify_output`) — `agents/moderation.py`, a deterministic local check
 (no link, no e-mail address, no credential-shaped string, bounded length), which a compliance profile requires;
 `models.yaml` binds every role to a local Ollama model (validator/fast `phi4-mini`, architect/developer
-`qwen3:4b`, judge `falcon3:3b`, no degrade step off the machine), copied by the walkthrough instead of the
-framework registry.
+`qwen3:4b`, judge `gemma3:4b` with the `fail_below` its calibration recommended, no degrade step off the
+machine), copied by the walkthrough instead of the framework registry. The judge was `falcon3:3b` until
+calibration on the Stage 2 Mac (2026-11-26): it gave no verdict to 19 of 48 calls, so it cannot be one there
+(S2-15).
+
+**Stage 2 step 1** (`docs/UserManual.md`): Ollama's server is started directly with `OLLAMA_NO_CLOUD=1`, since the
+Ollama app overrides it (S2-16); `scripts/test/test_documented_env_vars_exist.py` allowlists the name, which Ollama
+reads and AgentSmith does not.
 
 ## Pillars
 
