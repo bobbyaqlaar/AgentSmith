@@ -1551,6 +1551,7 @@
    "scope": [
     "examples/oil-price-agent/**",
     "agentsmith/test/test_reference_example.py",
+    "scripts/test/test_documented_env_vars_exist.py",
     "CHANGELOG.md"
    ],
    "scope_unmatched": []
@@ -4453,6 +4454,22 @@
     [
      6,
      0
+    ],
+    [
+     7,
+     2
+    ],
+    [
+     8,
+     0
+    ],
+    [
+     9,
+     1
+    ],
+    [
+     10,
+     0
     ]
    ],
    "signoff": true
@@ -5085,6 +5102,10 @@
     ],
     [
      2,
+     0
+    ],
+    [
+     7,
      0
     ],
     [
@@ -9135,7 +9156,7 @@
   {
    "id": "scripts/test/test_documented_env_vars_exist.py",
    "type": "test",
-   "loc": 198,
+   "loc": 201,
    "in_kg": true,
    "symbols": 7
   },

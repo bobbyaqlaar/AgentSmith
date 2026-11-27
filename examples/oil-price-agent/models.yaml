@@ -2,7 +2,7 @@
 # local Ollama, so no prompt leaves the machine and no call can be billed.
 #
 # Pull them first (about 10 GB in all; one is loaded at a time):
-#   ollama pull phi4-mini && ollama pull qwen3:4b && ollama pull falcon3:3b
+#   ollama pull phi4-mini && ollama pull qwen3:4b && ollama pull gemma3:4b
 #
 # The judge is a different model family from every role it grades, and has no
 # degrade step: a substituted grader would write confident scores into the same
@@ -38,9 +38,13 @@ models:
     cost_per_output_token: 0
     degrade_to: fast
   judge:
-    id: "falcon3:3b"
+    id: "gemma3:4b"
     provider: ollama
     endpoint: "${OLLAMA_BASE_URL}/v1"
     cost_per_input_token: 0
     cost_per_output_token: 0
     degrade_to: null
+    # Measured on an M3 with 8 GB, Ollama 0.40.17, Q4_K_M, at temperature 0: shadow kappa 0.67 (83% agreement),
+    # golden kappa 0.92 (96%), two runs identical. These are that machine's numbers: recalibrate on yours.
+    # (falcon3:3b, the framework's default judge, gave no verdict to 19 of 48 calls there, so it cannot be one.)
+    fail_below: {shadow: 0.80, golden: 0.95}   # calibrated 2026-11-26 on set 3dc7ae5f46ad
