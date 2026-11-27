@@ -2184,6 +2184,38 @@ no prices at all, and the judge passed it ("reasonable given the lack of input d
 S2-17, S2-18). A shadow eval is only as good as its judge; read a few judged spans yourself before trusting an
 empty list.
 
+**8. A run linked to its commit, its design and its review.** Until the app is committed, every run reads
+"Commit: not reported". Scaffold the gates from a current AgentSmith checkout (not an older machine install:
+`agentsmith version` names the install's), keep its commits local, and commit once:
+
+```bash
+# Run from: the app's directory
+git config agentsmith.autopush false
+env -i PATH=/usr/bin:/bin HOME=$HOME AGENTSMITH_DIR=$AGENTSMITH_DIR PYTHONPATH=$AGENTSMITH_DIR "$AGENTSMITH_DIR"/.venv/bin/python -m agentsmith.cli tenant init oil-price-demo --agentic
+```
+
+`tenant init` suggests a first commit with `Review: n/a: generated scaffold`, which the gate accepts only for
+the files init wrote; this app's own files are beside them, so the gate refuses it. Write one design for the
+app (`.agent-rfc/designs/<slug>.md`, its scope covering the gated paths in `.agenticframework/process-gates.json`)
+and its review (`.agent-rfc/reviews/<slug>.md`, passes to a clean one and a sign-off), then commit with
+`Design:` and `Review:` trailers. The gate runs whichever `agentsmith` is first on `PATH`; it must be the same
+checkout.
+
+Add `APP_COMMIT=<the commit's full hash>` to the app's `.env`, restart the worker and run the default series
+(step 4). **Ops › Apps › oil-price-demo › Recent runs** now names the commit. For its page to show the gate's
+verdict, the design and the review, send the gate's record with the app's ingest token (**Administration ›
+Apps**, shown once; keep it in a file only you can read):
+
+```bash
+python3 $AGENTSMITH_DIR/scripts/process_gate.py ci --base 4b825dc642cb6eb9a060e54bf8d69288fbee4904 --head HEAD --json dev-record.json
+```
+
+```bash
+AGENTSMITH_PORTAL_URL=http://127.0.0.1:3000 AGENTSMITH_PORTAL_INGEST_TOKEN="$(cat <your token file>)" python3 $AGENTSMITH_DIR/scripts/send_dev_record.py dev-record.json
+```
+
+`4b825dc…` is git's empty tree, the base for a first commit; the gate says it checked the head commit only.
+
 ---
 
 ## Configure Features
