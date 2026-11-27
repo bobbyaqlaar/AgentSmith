@@ -201,14 +201,14 @@
       "symbols": [
         "_phoenix_get",
         "_phoenix_post",
-        "_fetch_production_spans",
+        "_fetch_spans",
         "_sample",
         "shadow_threshold",
         "shadow_prompt",
         "_annotate_shadow_result",
         "run_shadow_eval"
       ],
-      "last_modified": "2026-11-29T11:43:44Z",
+      "last_modified": "2026-11-29T11:45:57Z",
       "id": "scripts/shadow-eval.py"
     },
     {
@@ -4356,9 +4356,13 @@
         "test_the_declared_shadow_threshold_decides_pass_or_fail",
         "test_without_a_declared_threshold_the_pass_mark_stays_one_half",
         "test_a_verdict_without_a_score_is_not_a_failed_span",
-        "test_no_verdict_names_errors_and_missing_scores_only"
+        "test_no_verdict_names_errors_and_missing_scores_only",
+        "_phoenix_with",
+        "test_the_default_samples_production_spans_only",
+        "test_a_named_environment_samples_that_environment_only",
+        "test_an_unknown_environment_is_refused"
       ],
-      "last_modified": "2026-11-29T11:43:44Z",
+      "last_modified": "2026-11-29T11:45:57Z",
       "id": "scripts/test/test_shadow_eval.py"
     },
     {
@@ -7261,6 +7265,8 @@
         "_ensure_runtime_on_path",
         "is_price_anomaly",
         "parse_prediction",
+        "prediction_payloads_traced",
+        "_record_payloads",
         "fetch_oil_price_activity",
         "run_prediction_activity",
         "decide_action_activity",
@@ -7268,7 +7274,7 @@
         "_NoopActivity",
         "defn"
       ],
-      "last_modified": "2026-11-29T11:45:35Z",
+      "last_modified": "2026-11-29T11:45:57Z",
       "id": "examples/oil-price-agent/workflows/activities.py"
     },
     {
@@ -10991,6 +10997,10 @@
         "test_a_move_off_a_flat_series_asks_a_human",
         "test_the_answer_is_read_from_its_json_object_or_asks_a_human",
         "test_the_prediction_activity_states_its_data_class_and_carries_the_requester",
+        "_predict",
+        "test_the_prediction_span_carries_no_payload_by_default",
+        "test_opted_in_on_staging_the_span_carries_what_shadow_evals_judge",
+        "test_a_production_run_records_no_payload_even_when_asked",
         "workflow_module",
         "_input",
         "test_on_a_profile_the_gate_is_a_recorded_request_for_a_named_reviewer",
@@ -11007,7 +11017,7 @@
         "complete",
         "execute_activity"
       ],
-      "last_modified": "2026-11-29T11:45:35Z",
+      "last_modified": "2026-11-29T11:45:57Z",
       "id": "agentsmith/test/test_reference_example.py"
     },
     {
@@ -11042,6 +11052,22 @@
       "pillar": null,
       "created_at": "2026-11-24T17:30:28Z",
       "id": "rfc:reviews/reference-example-on-owned-hardware.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Shadow evals on a staging run of the reference example",
+      "source_file": ".agent-rfc/designs/shadow-evals-on-a-staging-run.md",
+      "pillar": null,
+      "created_at": "2026-11-27T05:26:43Z",
+      "id": "rfc:designs/shadow-evals-on-a-staging-run.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 shadow evals on a staging run (`.agent-rfc/designs/shadow-evals-on-a-staging-run.md`)",
+      "source_file": ".agent-rfc/reviews/shadow-evals-on-a-staging-run.md",
+      "pillar": null,
+      "created_at": "2026-11-27T05:26:44Z",
+      "id": "rfc:reviews/shadow-evals-on-a-staging-run.md"
     },
     {
       "node_type": "Guardrail",
@@ -15194,6 +15220,21 @@
       "edge_type": "IMPORTS",
       "source": "examples/oil-price-agent/resolve_hitl.py",
       "target": "agentsmith/compliance.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "examples/oil-price-agent/workflows/activities.py",
+      "target": "agentsmith/config.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "examples/oil-price-agent/workflows/activities.py",
+      "target": "agentsmith/tracing.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "examples/oil-price-agent/workflows/activities.py",
+      "target": "agentsmith/environment.py"
     },
     {
       "edge_type": "IMPORTS",

@@ -95,6 +95,51 @@ def test_the_prediction_activity_states_its_data_class_and_carries_the_requester
     assert calls[1]["data_class"] == "confidential"
 
 
+# ── The prediction span shadow evals judge (.agent-rfc/designs/shadow-evals-on-a-staging-run.md) ──
+
+_ANSWER = '{"prediction": 71.0, "confidence": 0.8}'
+
+
+def _predict(activities, monkeypatch, spans, environment: str, traced: str | None):
+    class _Gateway:
+        def __init__(self, tenant_id):
+            self.tenant_id = tenant_id
+
+        async def complete(self, **kwargs):
+            return types.SimpleNamespace(text=_ANSWER, cost_usd=0.0)
+
+    monkeypatch.setitem(sys.modules, "llm_gateway", types.SimpleNamespace(LLMGateway=_Gateway))
+    monkeypatch.setenv("ENVIRONMENT", environment)
+    if traced is None:
+        monkeypatch.delenv("PREDICTION_TRACE_PAYLOADS", raising=False)
+    else:
+        monkeypatch.setenv("PREDICTION_TRACE_PAYLOADS", traced)
+    asyncio.run(activities.run_prediction_activity(
+        {"tenant_id": "t", "price_series": [70, 71, 69, 72, 95], "workflow_run_id": f"wf-{environment}-{traced}"}))
+    found = [s for s in spans.get_finished_spans() if s.name == "agent.prediction"]
+    assert len(found) == 1
+    return dict(found[0].attributes)
+
+
+def test_the_prediction_span_carries_no_payload_by_default(activities, monkeypatch, spans):
+    attrs = _predict(activities, monkeypatch, spans, "staging", None)
+    assert attrs["tenant.id"] == "t"
+    assert not {"input.value", "output.value", "environment"} & set(attrs)
+
+
+def test_opted_in_on_staging_the_span_carries_what_shadow_evals_judge(activities, monkeypatch, spans):
+    attrs = _predict(activities, monkeypatch, spans, "staging", "1")
+    assert attrs["environment"] == "staging"
+    assert "[70, 71, 69, 72, 95]" in attrs["input.value"]
+    assert attrs["output.value"] == _ANSWER
+
+
+def test_a_production_run_records_no_payload_even_when_asked(activities, monkeypatch, spans):
+    # Production's redactor cuts a payload to 50 characters; judged, the cut would read as the answer.
+    attrs = _predict(activities, monkeypatch, spans, "production", "1")
+    assert not {"input.value", "output.value", "environment"} & set(attrs)
+
+
 # ── The approval gate (S2-7) ─────────────────────────────────────────────────
 
 

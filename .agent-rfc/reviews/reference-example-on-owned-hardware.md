@@ -84,6 +84,10 @@ Grepped the tree for `judge_sampling`, `seeded-judge`, `S2-17` and `seed: 42`: n
 calibration guide and Stage 2 step 1 in order, the example's `models.yaml` and the CHANGELOG entry against them.
 `ruff check .` clean; the targeted suites below pass. Nothing new.
 
+## Pass 11 — findings: 0
+
+Re-read this design's files that `.agent-rfc/designs/shadow-evals-on-a-staging-run.md` changes: `examples/oil-price-agent/workflows/activities.py` (the prediction step now runs inside an `agent.prediction` span, with opt-in payloads outside production) and `agentsmith/test/test_reference_example.py` (+3 tests). Reviewed in full in `.agent-rfc/reviews/shadow-evals-on-a-staging-run.md`. The gateway call, its arguments, `parse_prediction` and the HITL decision are unchanged; this file's 19 earlier tests pass.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — the profile path is the framework's `run_with_hitl_gate`; no gate logic copied into the example.

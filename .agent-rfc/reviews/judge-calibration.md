@@ -78,6 +78,10 @@ they import `judge_case`, `judge_prompt`, `criteria_digest` and `run_judge`, whi
 Re-read the docstring against `shadow-eval.py`, `calibrate_judge.py` and `run-evals.py`'s row building, and the
 graphs against the tree (`agentsmith gate kg check`). Nothing new.
 
+## Pass 10 — findings: 0
+
+Re-read this design's files that `.agent-rfc/designs/shadow-evals-on-a-staging-run.md` changes: `scripts/test/test_shadow_eval.py` (its helper stubs the renamed `_fetch_spans`; +3 tests) and `scripts/shadow-eval.py` (`--environment`). The pass mark, `no_verdict` and the annotation path are unchanged; every earlier test in the file passes. Reviewed in full in `.agent-rfc/reviews/shadow-evals-on-a-staging-run.md`.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one prompt builder (`shadow_prompt`) and one verdict rule (`no_verdict`) shared by shadow-eval and calibration; golden goes through `judge_case`; thresholds through run-evals' `_registry_fail_below`, rubric through `_load_criteria`.

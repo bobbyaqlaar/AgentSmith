@@ -106,6 +106,36 @@ def parse_prediction(text: str, latest: float) -> tuple[float, float]:
         return latest, 0.0
 
 
+def prediction_payloads_traced(environment: str) -> bool:
+    """Whether the prediction span carries the prompt and the model's answer.
+
+    Off unless the deployment sets PREDICTION_TRACE_PAYLOADS, and never in
+    production, whatever it says. The payloads go on `input.value` and
+    `output.value`, the names agentsmith/trace_redactor.py scrubs, so a staging
+    run exports them with credential and personal-data patterns stripped. In
+    production that redactor cuts each one to 50 characters, and a shadow eval
+    would judge the cut as if it were the answer: judging production traces
+    needs the gateway's own payloads (docs/PRODUCT_BACKLOG.md, S2-1), not these
+    (.agent-rfc/designs/shadow-evals-on-a-staging-run.md).
+    """
+    from agentsmith.config import as_bool
+
+    return environment != "production" and as_bool(os.environ.get("PREDICTION_TRACE_PAYLOADS", ""))
+
+
+def _record_payloads(span, environment: str, prompt: str, answer: str) -> None:
+    from agentsmith.tracing import TOOL_INPUT_ATTRIBUTE, TOOL_OUTPUT_ATTRIBUTE
+
+    try:
+        # On the span itself, as scripts/shadow-eval.py selects by it; the same
+        # value the Resource carries, so it never disagrees with it.
+        span.set_attribute("environment", environment)
+        span.set_attribute(TOOL_INPUT_ATTRIBUTE, prompt)
+        span.set_attribute(TOOL_OUTPUT_ATTRIBUTE, answer)
+    except Exception:  # fail-open: tracing must never break the step
+        pass
+
+
 @activity.defn
 async def fetch_oil_price_activity(payload: dict) -> dict:
     """IngestionAgent: fetch latest price data. Stub data source for the reference example."""
@@ -125,6 +155,8 @@ async def run_prediction_activity(payload: dict) -> dict:
     """
     from llm_gateway import LLMGateway  # type: ignore
     from idempotency import make_key  # type: ignore
+    from agentsmith.environment import get_environment
+    from agentsmith.tracing import agent_span
 
     series = payload.get("price_series", [])
     tenant_id = payload["tenant_id"]
@@ -144,22 +176,29 @@ async def run_prediction_activity(payload: dict) -> dict:
         }
     )
 
+    prompt = (
+        f"Given recent oil prices {series}, predict the next price point and a "
+        f'confidence score (0-1) as JSON: {{"prediction": <float>, "confidence": <float>}}.'
+    )
+    environment = get_environment()
     gateway = LLMGateway(tenant_id=tenant_id)
-    try:
-        result = await gateway.complete(
-            prompt=f"Given recent oil prices {series}, predict the next price point and a "
-            f'confidence score (0-1) as JSON: {{"prediction": <float>, "confidence": <float>}}.',
-            model_hint="validator",  # cheap/fast tier for a bounded forecasting prompt
-            workflow_id=payload.get("workflow_run_id"),
-            idempotency_key=idempotency_key,
-            # Required on a compliance profile. A price series is not personal data;
-            # a deployment that wants the boundary check and a record of every model
-            # call sets a classified value (e.g. `confidential`).
-            data_class=os.environ.get("PREDICTION_DATA_CLASS", "internal"),
-        )
-    except Exception as exc:
-        # Surface a short, actionable message — full traceback is in worker logs.
-        raise RuntimeError(f"LLM call failed: {exc}") from None
+    with agent_span("prediction", tenant_id=tenant_id) as span:
+        try:
+            result = await gateway.complete(
+                prompt=prompt,
+                model_hint="validator",  # cheap/fast tier for a bounded forecasting prompt
+                workflow_id=payload.get("workflow_run_id"),
+                idempotency_key=idempotency_key,
+                # Required on a compliance profile. A price series is not personal data;
+                # a deployment that wants the boundary check and a record of every model
+                # call sets a classified value (e.g. `confidential`).
+                data_class=os.environ.get("PREDICTION_DATA_CLASS", "internal"),
+            )
+        except Exception as exc:
+            # Surface a short, actionable message — full traceback is in worker logs.
+            raise RuntimeError(f"LLM call failed: {exc}") from None
+        if prediction_payloads_traced(environment):
+            _record_payloads(span, environment, prompt, result.text)
 
     prediction, confidence = parse_prediction(result.text, latest)
 

@@ -11,6 +11,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 SCRIPTS_DIR = Path(__file__).parent.parent
 sys.path.insert(0, str(SCRIPTS_DIR))
 
@@ -70,7 +72,7 @@ def _run_with(monkeypatch, verdict: dict, declared_shadow_bar):
             "attributes": {"environment": "production", "input.value": "q", "output.value": "a"}}
     annotations: list[tuple[str, dict, float]] = []
     saved: dict = {}
-    monkeypatch.setattr(se, "_fetch_production_spans", lambda since_hours: [span])
+    monkeypatch.setattr(se, "_fetch_spans", lambda since_hours, environment="production": [span])
     monkeypatch.setattr(se, "_sample", lambda spans, rate: spans)
     monkeypatch.setattr(se, "_resolve_judge_model", lambda: "stub-judge")
     monkeypatch.setattr(se, "_load_sync_state", lambda: {})
@@ -117,3 +119,48 @@ def test_no_verdict_names_errors_and_missing_scores_only():
     assert no_verdict({"score": 1}) is None
     assert "boom" in no_verdict({"score": 0.0, "error": "boom"})
     assert no_verdict({"score": "0.9"}) and no_verdict({"score": True}) and no_verdict({})
+
+
+# ── Which environment is sampled (.agent-rfc/designs/shadow-evals-on-a-staging-run.md) ──
+
+
+def _phoenix_with(monkeypatch, se):
+    spans = [
+        {"context": {"span_id": "p"}, "attributes": {"environment": "production"}},
+        {"context": {"span_id": "s"}, "attributes": {"environment": "staging"}},
+        {"context": {"span_id": "none"}, "attributes": {}},
+    ]
+    monkeypatch.setattr(se, "_phoenix_get", lambda path, params=None: {"data": spans})
+
+
+def test_the_default_samples_production_spans_only(monkeypatch):
+    se = _load_shadow_eval()
+    _phoenix_with(monkeypatch, se)
+    assert [s["context"]["span_id"] for s in se._fetch_spans(24.0)] == ["p"]
+
+
+def test_a_named_environment_samples_that_environment_only(monkeypatch):
+    se = _load_shadow_eval()
+    _phoenix_with(monkeypatch, se)
+    assert [s["context"]["span_id"] for s in se._fetch_spans(24.0, "staging")] == ["s"]
+    seen: list[str] = []
+    monkeypatch.setattr(se, "_fetch_spans", lambda since_hours, environment: seen.append(environment) or [])
+    monkeypatch.setattr(se, "_resolve_judge_model", lambda: "stub-judge")
+    from _shared import load_script
+    monkeypatch.setattr(load_script("run-evals"), "_registry_fail_below", lambda suite: None)
+    se.run_shadow_eval(sample_rate=1.0, environment="staging")
+    assert seen == ["staging"]
+
+
+def test_an_unknown_environment_is_refused(monkeypatch):
+    # "prod" read as production, or as nothing, would be a run that judged what nobody asked for.
+    import subprocess
+
+    se = _load_shadow_eval()
+    with pytest.raises(ValueError, match="not one of"):
+        se.run_shadow_eval(environment="prod")
+    script = Path(__file__).resolve().parents[1] / "shadow-eval.py"
+    done = subprocess.run([sys.executable, str(script), "--environment", "prod"], capture_output=True, text=True,
+                          check=False)
+    assert done.returncode == 2 and "invalid choice" in done.stderr
+
