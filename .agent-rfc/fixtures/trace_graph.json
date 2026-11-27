@@ -1935,6 +1935,22 @@
    "scope_unmatched": []
   },
   {
+   "id": ".agent-rfc/designs/shadow-evals-on-a-staging-run.md",
+   "type": "design",
+   "status": "active",
+   "scope": [
+    "examples/oil-price-agent/**",
+    "agentsmith/test/test_reference_example.py",
+    "scripts/shadow-eval.py",
+    "scripts/test/test_shadow_eval.py",
+    "scripts/test/test_documented_env_vars_exist.py",
+    "docs/UserManual.md",
+    "docs/PRODUCT_BACKLOG.md",
+    "CHANGELOG.md"
+   ],
+   "scope_unmatched": []
+  },
+  {
    "id": ".agent-rfc/designs/shell-gate-config-reads.md",
    "type": "design",
    "status": "done",
@@ -3676,6 +3692,10 @@
     [
      9,
      0
+    ],
+    [
+     10,
+     0
     ]
    ],
    "signoff": true
@@ -4470,6 +4490,10 @@
     [
      10,
      0
+    ],
+    [
+     11,
+     0
     ]
    ],
    "signoff": true
@@ -4982,6 +5006,25 @@
     ],
     [
      2,
+     0
+    ]
+   ],
+   "signoff": true
+  },
+  {
+   "id": ".agent-rfc/reviews/shadow-evals-on-a-staging-run.md",
+   "type": "review",
+   "passes": [
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
      0
     ]
    ],
@@ -7077,9 +7120,9 @@
   {
    "id": "agentsmith/test/test_reference_example.py",
    "type": "test",
-   "loc": 203,
+   "loc": 248,
    "in_kg": true,
-   "symbols": 22
+   "symbols": 26
   },
   {
    "id": "agentsmith/test/test_registry_shapes.py",
@@ -7322,9 +7365,9 @@
   {
    "id": "examples/oil-price-agent/workflows/activities.py",
    "type": "file",
-   "loc": 236,
+   "loc": 275,
    "in_kg": true,
-   "symbols": 9
+   "symbols": 11
   },
   {
    "id": "examples/oil-price-agent/workflows/oil_price_workflow.py",
@@ -8960,7 +9003,7 @@
   {
    "id": "scripts/shadow-eval.py",
    "type": "file",
-   "loc": 267,
+   "loc": 288,
    "in_kg": true,
    "symbols": 8
   },
@@ -9674,9 +9717,9 @@
   {
    "id": "scripts/test/test_shadow_eval.py",
    "type": "test",
-   "loc": 119,
+   "loc": 166,
    "in_kg": true,
-   "symbols": 11
+   "symbols": 15
   },
   {
    "id": "scripts/test/test_sovereign_residency.py",
@@ -10216,7 +10259,7 @@
    "to": ".agent-rfc/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 299
+   "resolves": 303
   },
   {
    "from": "REQ-B7",
@@ -14895,6 +14938,24 @@
   {
    "from": "examples/oil-price-agent/worker.py",
    "to": "agentsmith/version.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
+   "from": "examples/oil-price-agent/workflows/activities.py",
+   "to": "agentsmith/config.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
+   "from": "examples/oil-price-agent/workflows/activities.py",
+   "to": "agentsmith/environment.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
+   "from": "examples/oil-price-agent/workflows/activities.py",
+   "to": "agentsmith/tracing.py",
    "type": "imports",
    "kind": "derived"
   },
@@ -20238,11 +20299,11 @@
    "file": 297,
    "test": 225,
    "requirement": 65,
-   "design": 140,
-   "review": 151
+   "design": 141,
+   "review": 152
   },
   "edges": {
-   "imports:derived": 1208,
+   "imports:derived": 1211,
    "evidence:declared": 49,
    "exercises:derived": 454
   },
@@ -20284,7 +20345,7 @@
    },
    "REQ-B6": {
     "title": "Explainability",
-    "evidence_files": 297,
+    "evidence_files": 299,
     "designs": null,
     "code_files": 0,
     "tests": 0

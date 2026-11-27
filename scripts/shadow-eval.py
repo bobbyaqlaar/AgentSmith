@@ -5,7 +5,7 @@ production traces post-hoc").
 
 Workflow:
   1. List recent spans from the tenant's Phoenix (`environment=production`,
-     last --since-hours), via Phoenix's REST `/v1/projects/{project}/spans`
+     or the --environment given; last --since-hours), via Phoenix's REST `/v1/projects/{project}/spans`
      (same endpoint shape used elsewhere in this script set).
   2. Sample --sample-rate of them deterministically (hash of span_id, so a
      re-run over the same window samples the same spans rather than
@@ -77,9 +77,13 @@ def _phoenix_post(path: str, body: dict) -> Any:
     return _shared_phoenix_post(PHOENIX_ENDPOINT, path, body)
 
 
-def _fetch_production_spans(since_hours: float, project: str = "default") -> list[dict]:
-    """List spans for the project, filtered client-side to
-    environment=production (the simple-filters REST endpoint doesn't take
+# The environments a span can name (agentsmith/environment.py's canonical values).
+ENVIRONMENTS = ("production", "staging", "development")
+
+
+def _fetch_spans(since_hours: float, environment: str = "production", project: str = "default") -> list[dict]:
+    """List spans for the project, filtered client-side to the span's own
+    `environment` attribute (the simple-filters REST endpoint doesn't take
     an attribute-filter DSL — that's the GraphQL surface portal/lib/phoenix.ts
     uses instead). Degrades to an empty list on any Phoenix error, same
     posture as sync-ui-feedback.py's _fetch_annotations."""
@@ -101,7 +105,7 @@ def _fetch_production_spans(since_hours: float, project: str = "default") -> lis
     return [
         s
         for s in spans
-        if (s.get("attributes") or {}).get("environment") == "production"
+        if (s.get("attributes") or {}).get("environment") == environment
     ]
 
 
@@ -170,28 +174,38 @@ def _annotate_shadow_result(span_id: str, scored: dict, pass_mark: float = DEFAU
     )
 
 
-def run_shadow_eval(sample_rate: float = 0.05, since_hours: float = 24.0) -> dict:
+def run_shadow_eval(sample_rate: float = 0.05, since_hours: float = 24.0, environment: str = "production") -> dict:
+    """Judge a sample of one environment's spans.
+
+    Production by default. Another environment is for a labelled run whose
+    payloads are judgeable: production's redactor cuts each payload to 50
+    characters, so a production span cannot be judged on its answer yet
+    (docs/PRODUCT_BACKLOG.md, S2-1; .agent-rfc/designs/shadow-evals-on-a-staging-run.md).
+    """
     from eval_judge import no_verdict, run_judge
+
+    if environment not in ENVIRONMENTS:
+        raise ValueError(f"environment {environment!r} is not one of {', '.join(ENVIRONMENTS)}")
 
     judge_model = _resolve_judge_model()
     pass_mark, pass_source = shadow_threshold()
     stats = {"sampled": 0, "judged": 0, "failed": 0, "skipped": 0, "errors": 0}
 
     print(
-        f"🌗 Shadow eval — sampling {sample_rate:.0%} of production traces "
+        f"🌗 Shadow eval — sampling {sample_rate:.0%} of {environment} traces "
         f"(last {since_hours}h) from {PHOENIX_ENDPOINT}"
     )
     print(f"   Pass mark {pass_mark:.2f} — {pass_source}")
 
-    spans = _fetch_production_spans(since_hours)
+    spans = _fetch_spans(since_hours, environment)
     if not spans:
-        print("   ℹ️  No production spans found in window — nothing to sample.")
+        print(f"   ℹ️  No {environment} spans found in window — nothing to sample.")
         return stats
 
     sampled = _sample(spans, sample_rate)
     stats["sampled"] = len(sampled)
     print(
-        f"   {len(spans)} production span(s) in window, {len(sampled)} sampled at {sample_rate:.0%}"
+        f"   {len(spans)} {environment} span(s) in window, {len(sampled)} sampled at {sample_rate:.0%}"
     )
 
     state = _load_sync_state()
@@ -247,7 +261,7 @@ def run_shadow_eval(sample_rate: float = 0.05, since_hours: float = 24.0) -> dic
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Shadow eval sampler over production traces"
+        description="Shadow eval sampler over one environment's traces (production unless --environment says otherwise)"
     )
     parser.add_argument(
         "--sample-rate",
@@ -261,7 +275,14 @@ if __name__ == "__main__":
         default=24.0,
         help="Window of production spans to consider (default: 24)",
     )
+    parser.add_argument(
+        "--environment",
+        choices=ENVIRONMENTS,
+        default="production",
+        help="The span `environment` to sample (default: production). Production payloads are cut to 50"
+        " characters by the redactor, so judge a labelled staging run's answers with --environment staging",
+    )
     args = parser.parse_args()
-    result = run_shadow_eval(sample_rate=args.sample_rate, since_hours=args.since_hours)
+    result = run_shadow_eval(sample_rate=args.sample_rate, since_hours=args.since_hours, environment=args.environment)
     # Async/post-hoc by design — never blocks or fails the calling job.
     sys.exit(0)

@@ -2146,6 +2146,44 @@ judge's run in step 6.
 
 **6. Calibrate the judge**, as in Calibrating the judge on a new machine (above), from the app's directory.
 
+**7. Shadow evals, on a labelled staging run.** Shadow evals cannot judge production traces yet: the gateway's
+own spans carry no prompt or answer, and in production the redactor cuts each payload to 50 characters (backlog
+S2-1). This step judges a **staging** run instead, and says so. The example's prediction step records its prompt
+and the model's answer on its own span (`agent.prediction`) when the app sets `PREDICTION_TRACE_PAYLOADS=1` and
+is not in production; in production it records neither, whatever the setting. In staging the redactor strips
+credential and personal-data patterns from both before they leave the process.
+
+In the app's `.env`, set `ENVIRONMENT=staging` and add `PREDICTION_TRACE_PAYLOADS=1`, restart the worker
+(step 4), and run the trigger a few times on series that do not trip the gate, for example:
+
+```bash
+env -i PATH=/usr/bin:/bin HOME=$HOME AGENTSMITH_DIR=$AGENTSMITH_DIR PYTHONPATH=$AGENTSMITH_DIR REQUESTED_BY=<requester e-mail> WORKFLOW_ID=stage2-shadow-1 bash -c 'set -a; . ./.env; set +a; exec '"$AGENTSMITH_DIR"'/.venv/bin/python trigger_workflow.py --price-series 70 71 69 72 70.5'
+```
+
+Tell the portal where the app's traces are, so its suggested promotions can read them (the portal runs in
+Docker, so it reaches Phoenix by its Compose name):
+
+```bash
+curl -s -u "$OPS_PORTAL_USER:$OPS_PORTAL_PASSWORD" -X POST http://127.0.0.1:3000/api/tenants -H 'Content-Type: application/json' -d '{"tenantId":"oil-price-demo","name":"oil-price-demo","phoenixBaseUrl":"http://phoenix:6006"}'
+```
+
+Unload the app's model (`ollama stop phi4-mini`), then judge the staging spans with the calibrated judge:
+
+```bash
+env -i PATH=/usr/bin:/bin HOME=$HOME AGENTSMITH_DIR=$AGENTSMITH_DIR PYTHONPATH=$AGENTSMITH_DIR bash -c 'set -a; . ./.env; set +a; exec '"$AGENTSMITH_DIR"'/.venv/bin/python '"$AGENTSMITH_DIR"'/scripts/shadow-eval.py --sample-rate 1.0 --since-hours 1 --environment staging'
+```
+
+Each span gets a `shadow_eval` annotation in Phoenix. **Ops › Apps › oil-price-demo › Suggested promotions**
+lists every span scored below the judge's `fail_below.shadow`. Promoting one is a person's decision:
+`agentsmith promote <case-id> '<input>' '<the correct output>'` adds it to the app's golden set. Set
+`ENVIRONMENT` back to `production` and remove `PREDICTION_TRACE_PAYLOADS` when you are done.
+
+On the machine this guide was written on (2026-11-27), four staging runs scored 1.00, 0.95, 1.00 and 1.00, and the
+portal suggested nothing. The fourth run was an empty price feed: the model forecast 70.0 at confidence 0.85 from
+no prices at all, and the judge passed it ("reasonable given the lack of input data"). Both are findings (backlog
+S2-17, S2-18). A shadow eval is only as good as its judge; read a few judged spans yourself before trusting an
+empty list.
+
 ---
 
 ## Configure Features
