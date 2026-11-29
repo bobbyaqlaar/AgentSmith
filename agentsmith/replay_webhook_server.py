@@ -32,6 +32,12 @@ Required env vars:
                                contract/ops/v1); never written in tenant.yaml
   TEMPORAL_ADDRESS           — e.g. "localhost:7233" (default if unset)
 
+Optional:
+  REPLAY_WEBHOOK_HOST        — the address to bind (default 127.0.0.1, this
+                               machine only; a container sets 0.0.0.0). The
+                               portal in Docker Desktop reaches a loopback
+                               listener through host.docker.internal.
+
 Run: python3 replay_webhook_server.py [port, default 8090]
 """
 
@@ -309,11 +315,17 @@ class ReplayWebhookHandler(BaseHTTPRequestHandler):
         logger.info("%s - %s", self.address_string(), format % args)
 
 
+def _bind_host() -> str:
+    """$REPLAY_WEBHOOK_HOST, default loopback (.agent-rfc/designs/listeners-on-loopback.md)."""
+    return os.environ.get("REPLAY_WEBHOOK_HOST", "").strip() or "127.0.0.1"
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8090
-    server = ThreadingHTTPServer(("0.0.0.0", port), ReplayWebhookHandler)  # nosec B104 - a reference receiver, for a container; every request is signed
-    logger.info("replay_webhook_server listening on :%d (POST /replay)", port)
+    host = _bind_host()
+    server = ThreadingHTTPServer((host, port), ReplayWebhookHandler)
+    logger.info("replay_webhook_server listening on %s:%d (POST /replay)", host, port)
     server.serve_forever()
 
 

@@ -87,8 +87,11 @@ export OTEL_EXPORTER_OTLP_ENDPOINT="http://<server-ip>:6007/v1/traces"
 `AGENT_PHOENIX_ENDPOINT` doesn't carry HTTP basic-auth credentials itself —
 either embed them in the URL (`http://ops:<password>@<server-ip>:6007`) or
 configure your HTTP client/agent runtime to send the `Authorization` header.
-OTLP trace export over gRPC (port 4317) is unaffected by this auth sidecar —
-it remains a separate, directly-exposed ingestion path (write-only).
+OTLP trace export over gRPC (port 4317) does not go through this auth sidecar.
+It is a separate ingestion path (write-only) with no authentication, published
+on `127.0.0.1` by default. Agents that export over gRPC from other machines need
+`PHOENIX_GRPC_BIND=0.0.0.0` in the `.env` beside `docker-compose.yml`; set it only on a network you
+trust, since anyone who reaches the port can write spans that shadow evals judge.
 
 Reload and verify:
 

@@ -86,7 +86,11 @@ services:
       # beyond localhost. On a local dev machine, 127.0.0.1 IS localhost, so
       # this is unchanged from before for solo dev.
       - "127.0.0.1:${PHOENIX_PORT:-6006}:6006"
-      - "${PHOENIX_GRPC_PORT:-4317}:4317"   # OTLP gRPC ingestion (write-only; agents push traces here)
+      # OTLP gRPC ingestion (write-only; agents push traces here). Loopback by
+      # default: it has no authentication, and on a laptop every interface is
+      # every network the laptop joins. A team server whose agents push from other
+      # machines sets PHOENIX_GRPC_BIND=0.0.0.0 (docs/team-observability.md).
+      - "${PHOENIX_GRPC_BIND:-127.0.0.1}:${PHOENIX_GRPC_PORT:-4317}:4317"
     environment:
       # Self-hosted Phoenix keeps traces local; these also stop its web UI calling out.
       PHOENIX_TELEMETRY_ENABLED: "false"

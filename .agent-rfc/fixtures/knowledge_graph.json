@@ -1708,6 +1708,7 @@
         "_verify_signature",
         "_verify_timestamped",
         "ReplayWebhookHandler",
+        "_bind_host",
         "main",
         "do_POST",
         "_json",
@@ -1717,7 +1718,7 @@
         "_signal",
         "_connect"
       ],
-      "last_modified": "2026-11-11T20:22:04Z",
+      "last_modified": "2026-11-29T12:15:55Z",
       "id": "agentsmith/replay_webhook_server.py"
     },
     {
@@ -7231,12 +7232,13 @@
       "node_type": "CodebaseFile",
       "language": "python",
       "symbols": [
+        "_health_host",
         "_run_health_server",
         "_run_worker_with_retry",
         "main",
         "healthz"
       ],
-      "last_modified": "2026-11-11T20:22:05Z",
+      "last_modified": "2026-11-29T12:15:55Z",
       "id": "examples/oil-price-agent/worker.py"
     },
     {
@@ -11418,6 +11420,67 @@
       "pillar": null,
       "created_at": "2026-11-26T04:47:59Z",
       "id": "rfc:reviews/pass4-majors.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_load",
+        "worker",
+        "webhook",
+        "test_the_health_server_defaults_to_loopback",
+        "test_the_health_server_binds_what_health_host_says",
+        "test_the_health_server_binds_the_resolved_host",
+        "test_the_example_image_sets_health_host_for_its_probe",
+        "test_the_replay_webhook_defaults_to_loopback",
+        "test_the_replay_webhook_binds_what_its_setting_says",
+        "test_the_replay_webhook_binds_the_resolved_host",
+        "_Site",
+        "_Server",
+        "__init__",
+        "start",
+        "serve_forever"
+      ],
+      "last_modified": "2026-11-29T12:14:50Z",
+      "id": "agentsmith/test/test_listeners_on_loopback.py"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_compose_files",
+        "_is_compose_file",
+        "_short_form_names_host",
+        "problems",
+        "test_the_repo_has_compose_files",
+        "test_every_published_port_names_its_host",
+        "test_every_compose_file_name_is_found",
+        "test_other_files_are_not_compose_files",
+        "test_the_otlp_grpc_port_is_loopback_by_default",
+        "test_a_short_port_without_a_host_is_refused",
+        "test_other_short_forms_without_a_host_are_refused",
+        "test_short_forms_that_name_a_host_pass",
+        "test_a_long_port_without_host_ip_is_refused",
+        "test_an_unparseable_compose_file_fails"
+      ],
+      "last_modified": "2026-11-29T12:14:56Z",
+      "id": "scripts/test/test_compose_ports_name_a_host.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Listeners on loopback unless a deployment says otherwise",
+      "source_file": ".agent-rfc/designs/listeners-on-loopback.md",
+      "pillar": null,
+      "created_at": "2026-11-29T12:12:08Z",
+      "id": "rfc:designs/listeners-on-loopback.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review: listeners-on-loopback",
+      "source_file": ".agent-rfc/reviews/listeners-on-loopback.md",
+      "pillar": null,
+      "created_at": "2026-11-29T12:17:22Z",
+      "id": "rfc:reviews/listeners-on-loopback.md"
     }
   ],
   "edges": [
@@ -17475,6 +17538,16 @@
       "edge_type": "IMPORTS",
       "source": "scripts/test/test_trace_graph.py",
       "target": "scripts/trace_graph.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_listeners_on_loopback.py",
+      "target": "agentsmith/__init__.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_listeners_on_loopback.py",
+      "target": "agentsmith/replay_webhook_server.py"
     }
   ]
 }

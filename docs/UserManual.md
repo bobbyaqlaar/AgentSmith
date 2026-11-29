@@ -1631,7 +1631,9 @@ you toward the shared Ops Portal's env vars in its scaffolding output.
 
 An unauthenticated shared Phoenix instance is non-compliant (docs/DESIGN.md › Universal Observability Platform) —
 the base `docker-compose.yml` binds Phoenix's own port to `127.0.0.1` only,
-so by default it's **not reachable from other machines at all**.
+so by default it's **not reachable from other machines at all**. Its OTLP gRPC port (4317) is loopback too, and
+it has no authentication: a team server whose agents export over gRPC from other machines sets
+`PHOENIX_GRPC_BIND=0.0.0.0` in the `.env` beside `docker-compose.yml`, on a network it trusts (`docs/team-observability.md`).
 
 #### Solo dev (unchanged)
 
@@ -2100,7 +2102,9 @@ PORT=8081
 `PREDICTION_DATA_CLASS=confidential` makes the profile check every model call's endpoint against the boundary and
 record it with its host, which is the in-band evidence that the model ran on this machine.
 
-The portal runs in Docker and reaches the app's webhook on the host. The Ops `settings` message accepts only an
+The portal runs in Docker and reaches the app's webhook on the host. The webhook binds `127.0.0.1` unless
+`REPLAY_WEBHOOK_HOST` says otherwise (the worker's health server does the same with `HEALTH_HOST`), and Docker
+Desktop still delivers `host.docker.internal` to a loopback listener. The Ops `settings` message accepts only an
 `https` URL, so on one machine set it in the database once:
 
 ```bash
@@ -3645,7 +3649,7 @@ all. Don't assume Cloud Run "just works" here without one of:
 
 | Option | Fit | Caveat |
 |---|---|---|
-| **Cloud Run, `--no-cpu-throttling --min-instances=1`** | Works for low/moderate-throughput workers; closest to the `DEPLOY_COMMAND` pattern already documented | No autoscaling on queue depth; you're paying for one always-on instance regardless of task-queue load. `worker.py` already serves `GET /healthz` on `$PORT` (default 8080) so Cloud Run's health checks have something to hit |
+| **Cloud Run, `--no-cpu-throttling --min-instances=1`** | Works for low/moderate-throughput workers; closest to the `DEPLOY_COMMAND` pattern already documented | No autoscaling on queue depth; you're paying for one always-on instance regardless of task-queue load. `worker.py` already serves `GET /healthz` on `$PORT` (default 8080) so Cloud Run's health checks have something to hit; it binds `$HEALTH_HOST` (default `127.0.0.1`), which the example's `Dockerfile` sets to `0.0.0.0` — an image of your own must set it too, or the probe never arrives |
 | **GKE (or any k8s)** | Best fit for a long-running poller — a `Deployment` with no `Service`/ingress needed at all, scales on whatever metric you choose (queue depth via KEDA, etc.) | More infra to operate — bring your own cluster; not scaffolded by `agentsmith tenant onprem-scaffold` |
 | **Compute Engine (single VM/MIG)** | Simplest mental model, no container platform needed | Manual scaling, no rolling-deploy story beyond replacing the VM/instance template yourself |
 
