@@ -2197,9 +2197,17 @@ env -i PATH=/usr/bin:/bin HOME=$HOME AGENTSMITH_DIR=$AGENTSMITH_DIR PYTHONPATH=$
 `tenant init` suggests a first commit with `Review: n/a: generated scaffold`, which the gate accepts only for
 the files init wrote; this app's own files are beside them, so the gate refuses it. Write one design for the
 app (`.agent-rfc/designs/<slug>.md`, its scope covering the gated paths in `.agenticframework/process-gates.json`)
-and its review (`.agent-rfc/reviews/<slug>.md`, passes to a clean one and a sign-off), then commit with
-`Design:` and `Review:` trailers. The gate runs whichever `agentsmith` is first on `PATH`; it must be the same
-checkout.
+and its review (`.agent-rfc/reviews/<slug>.md`, passes to a clean one and a sign-off), then commit with both
+trailers in ONE final paragraph, so git reads them as trailers too (one `-m` each puts a blank line between
+them, and git then sees only the last; backlog S2-20):
+
+```bash
+git add -A && git commit -m "feat: the reference app" -m "Design: .agent-rfc/designs/<slug>.md
+Review: .agent-rfc/reviews/<slug>.md"
+```
+
+Check with `git log -1 --format='%(trailers)'`. The gate runs whichever `agentsmith` is first on `PATH`; it
+must be the same checkout.
 
 Add `APP_COMMIT=<the commit's full hash>` to the app's `.env`, restart the worker and run the default series
 (step 4). **Ops › Apps › oil-price-demo › Recent runs** now names the commit. For its page to show the gate's
