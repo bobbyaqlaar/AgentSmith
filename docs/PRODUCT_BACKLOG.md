@@ -11,7 +11,56 @@
 > install works for anyone", on the strength of a 200 and a checksum. Run from scratch, a stranger's first commit
 > was refused.
 
-## Current state (2026-11-11)
+## Current state (2026-11-29)
+
+**v4.0.1 is still the latest release; 4.1.0 is not cut.** The owner's plan of 2026-11-23 (4.1.0 with the invariants
+design, and Stage 2 on owned hardware) missed its Wednesday 25 November target: a weekly usage limit stopped the work on
+24 November. The owner kept the full scope and set no new date (2026-11-26); the release goes out when it is done.
+
+**On `main` since 2026-11-11:** #119 (a commit made in a linked worktree carries its session's `Agent-Tokens:`, on one
+ledger in the git directory the worktrees share) and #117 (the fixes from the 4.1.0 review's passes 2 to 4; an
+independent review of the rebuild found 0 majors, and its minors are fixed or carried by the invariants design).
+
+**Open pull requests, in merge order:**
+1. #120, Ruff's security (`S`) rules, and tokens kept on https: rebuilt on `main`, independently reviewed (4 minors
+   and a nit, all fixed; two code paths printed a configured URL with its password). Ready for the owner to merge.
+2. #121, the invariants design with the owner's 27 decisions (2026-11-23, decision 4 revised 2026-11-26): design only,
+   review closed at Pass 27.
+3. #118, the traceability-graph design (requirement to operation), brought up to date with the phase that #117 shipped:
+   design only; to be built in 4.2.0.
+4. The CI change that stops the Python job waiting for the mutation shards (built, independently reviewed, not yet
+   opened). Before it merges, the owner adds the four `Curated mutations (shard N/4)` checks to branch protection.
+
+**Then, for 4.1.0:** the invariants build as four pull requests (PR-1 is #121's design; PR-2 to PR-4 build it), a new
+`approval-binding` design (an approval counts only when it is new and names what it unlocks), the safe Dependabot
+bumps, the licence and IP changes counsel approves, the version, `CHANGELOG.md`, and `release.yml`.
+
+**Test time (measured 2026-11-23 on an 8 GB M3).** The full suite takes 980 s serially and 211–220 s with
+`pytest -n auto`. Selecting tests by the knowledge graph would have missed a needed test in 30 of 30 replayed commits,
+so the push stamp runs the whole suite in parallel (owner, 2026-11-26), with `pytest-xdist` and `pytest-timeout` to be
+added to the lock. Per commit: the change's hand mutants and the curated suites `--changed-since` selects; the full
+curated run stays on `main` and weekly.
+
+**Stage 2, the sovereign proof, on one owned machine (branch `claude/stage2-local-65e1fc`, five commits, not pushed).**
+- The stack runs locally: portal, Phoenix, Postgres, a Temporal dev server, and `ollama serve` with cloud off.
+- Every role uses a local model; the judge is `gemma3:4b`. Calibrated twice with identical results: shadow agreement
+  83 % (κ 0.67), golden 96 % (κ 0.92); thresholds 0.80 and 0.95. `falcon3:3b` gave no verdict on 15 to 19 of 48 cases.
+- Done, with screenshots: one human-in-the-loop round trip through the portal, a run linked to its commit, design and
+  review, and shadow evals on a labelled staging run.
+- Checked during the runs: no stack process had a peer outside the machine.
+- Left:
+  - one production case promoted (the owner's call);
+  - shadow evals on production-redacted traces (they cannot read payloads today; a gated fix after #120);
+  - the fix that binds two listeners to loopback (S2-19);
+  - the second-machine test the manual describes;
+  - KYC Sentinel on the stack;
+  - the kill switch (4.2.0).
+- Findings S2-1 to S2-20 are in that branch's backlog section. Among them:
+  - S2-18: the judge passed a forecast made from an empty price feed;
+  - S2-20: the commit gate reads `Design:` and `Review:` on any line, while git reads trailers only from the last
+    paragraph.
+
+### State on 2026-11-11 (superseded where the section above differs)
 
 **v4.0.1 is the latest release**, and `release.yml` runs the Quick Start on its published URL. The governance
 contracts C1–C9 are complete. **AgentSmith is public (AGPL-3.0)**; KYC Sentinel and Tenant B are
@@ -24,7 +73,7 @@ two security controls awaiting its own content: do not use it as a showcase.
 
 **The owner's decisions on the gaps (2026-11-10).** Gap 5: sign gate verdicts with a key the tenant holds. Gap 6: yes, record the agent on each commit (done). Gap 11: wait for real sessions and say so. Gaps 12 and 13: enforce in tenant apps, with every agent registered in the tenant's identity store and tied to a named human owner. Token use is a goal in its own right. The paper "AgentSmith: Salient Features and the Path to Full Enforcement" sets out how each will be enforced.
 
-**Picking this up in a new session, or on another model.** Read this section, then `CHANGELOG.md` `[Unreleased]`,
+**Picking this up in a new session, or on another model.** Read the section above, then this one, then `CHANGELOG.md` `[Unreleased]`,
 then the active designs in `.agent-rfc/designs/` (status `active`) with their reviews in `.agent-rfc/reviews/`. Scope
 any change with `agentsmith gate kg impact` before opening files; the graph is
 `.agent-rfc/fixtures/knowledge_graph.json`, and `python3 scripts/verify_system.py --check-kg` says whether it is
