@@ -67,6 +67,27 @@ def test_promote_appends_golden_case_and_learning(repo):
     assert any("date phrases" in x for x in criteria["historical_learnings"])
 
 
+def test_promote_records_the_source_it_is_given(repo):
+    # PR #123 review R1: a case promoted from a staging run must say so once it is in the golden set.
+    promote_learning.promote("case:s", "q", "o", source="staging run stage2-shadow-4", rerun_evals=False)
+    assert _golden(repo)[0]["source"] == "staging run stage2-shadow-4"
+
+
+def test_promote_without_a_source_says_it_is_unstated(repo):
+    promote_learning.promote("case:u", "q", "o", rerun_evals=False)
+    assert _golden(repo)[0]["source"] == "unstated"
+
+
+def test_the_promote_command_takes_a_source(repo):
+    import subprocess
+
+    done = subprocess.run(
+        [sys.executable, str(SCRIPTS / "promote-learning.py"), "case:c", "q", "o", "--source", "staging run x",
+         "--no-rerun"], cwd=repo, capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stderr
+    assert _golden(repo)[0]["source"] == "staging run x"
+
+
 def test_promote_same_case_updates_not_duplicates(repo):
     for output in ("first answer", "revised answer"):
         promote_learning.promote(
@@ -126,6 +147,22 @@ def test_sync_promotes_negative_feedback_end_to_end(repo, monkeypatch):
     assert stats == {"synced": 1, "skipped": 1, "errors": 0}
     golden = _golden(repo)
     assert len(golden) == 1 and golden[0]["id"].startswith("phoenix:")
+
+
+def test_sync_records_the_span_a_case_came_from(repo, monkeypatch):
+    # PR #123 review R1, sibling write path: a case synced from a Phoenix annotation names
+    # its span and, when the span recorded one, its environment; never "unstated".
+    _stub_phoenix(
+        monkeypatch,
+        annotations=[{"span_id": "span-stg-000001", "label": "incorrect"},
+                     {"span_id": "span-old-000001", "label": "incorrect"}],
+        spans={"span-stg-000001": {"attributes": {"input.value": "q", "environment": "staging"}},
+               "span-old-000001": {"attributes": {"input.value": "q2"}}},
+    )
+    sync_ui_feedback.sync()
+    sources = {c["id"]: c["source"] for c in _golden(repo)}
+    assert sources == {"phoenix:span-stg-000": "Phoenix annotation (incorrect) on span span-stg-000001, staging",
+                       "phoenix:span-old-000": "Phoenix annotation (incorrect) on span span-old-000001"}
 
 
 def test_sync_dedupes_already_synced_spans(repo, monkeypatch):

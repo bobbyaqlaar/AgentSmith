@@ -30,6 +30,15 @@ export interface SuggestedPromotion {
   explanation: string;
   inputValue: string | null;
   outputValue: string | null;
+  /**
+   * The environment the verdict's span was sampled from, as scripts/shadow-eval.py
+   * recorded it in the annotation's metadata; null when it recorded none (an
+   * annotation written before it did). Read from the annotation, not the span:
+   * the telemetry contract has no span-level `environment` (backlog S2-22).
+   * A staging failure must not reach this list looking like a production one
+   * (.agent-rfc/designs/pr123-review-fixes.md, R1).
+   */
+  environment: string | null;
 }
 
 interface PhoenixSpan {
@@ -41,6 +50,7 @@ interface PhoenixSpan {
 interface PhoenixAnnotation {
   span_id: string;
   result?: { label?: string; score?: number; explanation?: string };
+  metadata?: Record<string, unknown> | null;
 }
 
 /**
@@ -122,6 +132,7 @@ export async function getSuggestedPromotions(
         explanation: result.explanation ?? "",
         inputValue: typeof attrs["input.value"] === "string" ? (attrs["input.value"] as string) : null,
         outputValue: typeof attrs["output.value"] === "string" ? (attrs["output.value"] as string) : null,
+        environment: typeof ann.metadata?.environment === "string" ? ann.metadata.environment : null,
       });
     }
     return { failures, spansScanned: spans.length, truncated };

@@ -23,6 +23,10 @@ Against `docs/review-levers.md`.
 
 Not in this slice, and on the backlog: "approved before", which needs human decisions recorded on spans, and a template CI job for the suite.
 
+## Pass 4 — findings: 0
+
+Re-read `agentsmith/cli.py` after `.agent-rfc/designs/pr123-review-fixes.md` (PR #123 review fixes, reviewed in `.agent-rfc/reviews/pr123-review-fixes.md`): one optional flag on `agentsmith promote`; the eval commands and trajectory grading are untouched. Nothing new.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one suite alias; the grader beside the suites the port already answers.

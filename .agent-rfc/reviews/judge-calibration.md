@@ -82,6 +82,23 @@ graphs against the tree (`agentsmith gate kg check`). Nothing new.
 
 Re-read this design's files that `.agent-rfc/designs/shadow-evals-on-a-staging-run.md` changes: `scripts/test/test_shadow_eval.py` (its helper stubs the renamed `_fetch_spans`; +3 tests) and `scripts/shadow-eval.py` (`--environment`). The pass mark, `no_verdict` and the annotation path are unchanged; every earlier test in the file passes. Reviewed in full in `.agent-rfc/reviews/shadow-evals-on-a-staging-run.md`.
 
+## Pass 11 — findings: 3
+
+The independent review of PR #123 (`.git/agentsmith/review-pr123.md`, local), read against this design:
+
+1. R2 (minor) — `shadow_threshold()` read a bare-number `fail_below` (the golden suite's mean) as the shadow pass mark.
+2. R3 (minor), `fix-the-class-not-the-case` — `no_verdict` accepted NaN, infinities and scores off 0–1.
+3. R5 (nit), `docs-match-behaviour` — the manual's "Declare the thresholds" example used `falcon3:3b`, the judge it
+   says could not be calibrated.
+
+All three fixed in `.agent-rfc/designs/pr123-review-fixes.md`; this design's Approach is amended for R2 and R3.
+
+## Pass 12 — findings: 0
+
+Re-read `scripts/shadow-eval.py` (`shadow_threshold`), `scripts/eval_judge.py` (`no_verdict`) and
+`scripts/calibrate_judge.py` (its callers treat any named reason as no verdict, unchanged) after the fixes. Reviewed
+in full in `.agent-rfc/reviews/pr123-review-fixes.md`.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one prompt builder (`shadow_prompt`) and one verdict rule (`no_verdict`) shared by shadow-eval and calibration; golden goes through `judge_case`; thresholds through run-evals' `_registry_fail_below`, rubric through `_load_criteria`.

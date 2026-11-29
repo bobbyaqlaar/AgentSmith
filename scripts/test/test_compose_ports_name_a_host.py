@@ -24,6 +24,10 @@ REPO = Path(__file__).resolve().parents[2]
 
 # `${NAME}` or `${NAME:-default}` (or `-`, `:?`, `?` forms): one token, whatever it holds.
 _VARIABLE = re.compile(r"\$\{[^}]*\}")
+# The one variable form that names a host whatever the environment holds: `:-` with a
+# non-blank default. `${B}`, `${B:-}`, `${B-x}` (B set empty) and `${B:?…}` can all leave
+# the host empty, and Docker reads an empty host as every interface (PR #123 review R4).
+_HOST_VARIABLE = re.compile(r"\$\{[A-Za-z_][A-Za-z0-9_]*:-[^}\s][^}]*\}")
 
 
 def _compose_files() -> list[Path]:
@@ -40,10 +44,23 @@ def _is_compose_file(name: str) -> bool:
 
 def _short_form_names_host(entry: str) -> bool:
     """`host:published:target[/proto]`. A variable counts as one part, so
-    `${BIND:-127.0.0.1}:${PORT:-4317}:4317` has three; an IPv6 host is bracketed."""
-    spec = _VARIABLE.sub("V", entry.split("/", 1)[0])
+    `${BIND:-127.0.0.1}:${PORT:-4317}:4317` has three; an IPv6 host is bracketed.
+    A host that holds a variable must be exactly `${NAME:-<non-blank default>}`."""
+    variables: list[str] = []
+
+    def hold(match: re.Match) -> str:
+        variables.append(match.group(0))
+        return f"\0{len(variables) - 1}\0"
+
+    spec = _VARIABLE.sub(hold, entry.split("/", 1)[0])
     spec = re.sub(r"\[[^\]]*\]", "H", spec)
-    return len(spec.split(":")) == 3
+    parts = spec.split(":")
+    if len(parts) != 3:
+        return False
+    host = re.sub(r"\0(\d+)\0", lambda m: variables[int(m.group(1))], parts[0])
+    if "${" not in host:
+        return bool(host.strip())
+    return _HOST_VARIABLE.fullmatch(host) is not None
 
 
 def problems(text: str, name: str) -> list[str]:
@@ -111,6 +128,14 @@ def test_other_short_forms_without_a_host_are_refused(entry):
                                    "[::1]:4317:4317", "127.0.0.1:53:53/udp"])
 def test_short_forms_that_name_a_host_pass(entry):
     assert problems(f'services:\n  s:\n    ports:\n      - "{entry}"\n', "x.yml") == []
+
+
+@pytest.mark.parametrize("entry", ["${BIND}:4317:4317", "${BIND:-}:4317:4317", "${BIND-127.0.0.1}:4317:4317",
+                                   "${BIND:?set it}:4317:4317", "${BIND?x}:4317:4317", "${BIND:- }:4317:4317",
+                                   "1${BIND}:4317:4317"])
+def test_a_variable_host_without_a_default_is_refused(entry):
+    # PR #123 review R4: with BIND empty, each of these publishes on every interface.
+    assert problems(f'services:\n  s:\n    ports:\n      - "{entry}"\n', "x.yml") != []
 
 
 def test_a_long_port_without_host_ip_is_refused():

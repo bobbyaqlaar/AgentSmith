@@ -42,7 +42,10 @@ Nothing checks the first kind: a port published without a host address passes ev
   `"${PHOENIX_GRPC_BIND:-127.0.0.1}:${PHOENIX_GRPC_PORT:-4317}:4317"`. A team server whose agents push from other
   machines sets `PHOENIX_GRPC_BIND=0.0.0.0`, and `docs/team-observability.md` says so, and says the port has no
   authentication. The ports that are meant to listen everywhere (the auth sidecar's `6007`, the on-prem proxies'
-  listen port) say `0.0.0.0:` outright, so their behaviour is unchanged and the choice is written down.
+  listen port) say `0.0.0.0:` outright, so their behaviour is unchanged for IPv4 clients and the choice is written
+  down. `0.0.0.0:` is IPv4 only: with no host, Docker also published on `[::]` where IPv6 is on, so an IPv6 client
+  needs a `[::]:` line as well (amended for PR #123 review R7, `pr123-review-fixes`). A variable host counts only
+  as `${NAME:-<non-blank default>}` (R4).
 - **A test refuses a published port with no host.** `scripts/test/test_compose_ports_name_a_host.py` reads every
   tracked Compose file (`compose.yaml`, `compose.override.yml`, `docker-compose*.yml`, via `git ls-files`) and fails on a `ports:` entry whose host part is missing: the
   short form must have three parts (`host:published:target`) after `${VAR:-default}` substitution is taken as

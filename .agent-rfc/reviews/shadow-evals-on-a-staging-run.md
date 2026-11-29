@@ -31,6 +31,21 @@ Rebuilt on `main` `d2280a9` (29 Nov). The scope gains one file, the generated `.
 `scripts/eval_judge.py`'s `no_verdict` docstring was narrowed in the rebuilt `judge-calibration` commit, with no
 change to code. The tests below pass on the merged tree. Nothing new.
 
+## Pass 4 — findings: 2
+
+The independent review of PR #123 (`.git/agentsmith/review-pr123.md`, local), read against this design:
+
+1. R1 (major), `screens-tell-the-truth` — "Labelled, not hidden" held only on the console and in the docs: the
+   `shadow_eval` annotation carried no environment, the portal's Suggested promotions showed none, and a promoted
+   case recorded no source. Fixed in `.agent-rfc/designs/pr123-review-fixes.md` (annotation metadata, portal badge,
+   `--source`); this design's Approach is amended to say so.
+2. R6 (nit) — `--since-hours` help said "production spans". Fixed there, with `--sample-rate`'s.
+
+## Pass 5 — findings: 0
+
+Re-read this design's files after those fixes (`scripts/shadow-eval.py`, `scripts/test/test_shadow_eval.py`); every
+earlier test in the file passes. Reviewed in full in `.agent-rfc/reviews/pr123-review-fixes.md`.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — the span is the framework's `agent_span`; the payload names are `agentsmith.tracing`'s constants, so the redactor's existing rules apply; shadow-eval's judge path is unchanged.

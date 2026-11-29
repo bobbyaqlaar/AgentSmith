@@ -7,6 +7,24 @@ has been identified. Active work lives in `docs/PRODUCT_BACKLOG.md`.
 
 ---
 
+## Fixed — Stage 2 findings on one Mac (2026-11-29)
+
+Moved from `docs/PRODUCT_BACKLOG.md` › Stage 2 › "What standing up Stage 2 on one Mac found" when the independent
+review of PR #123 asked for the open table to hold open rows only (`pr123-review-fixes`, R8). Each was found running
+the reference example on owned hardware (track B, 2026-11-23…27) and fixed on branch `claude/stage2-local-65e1fc`
+(PR #123); the evidence is the named design's review record under `.agent-rfc/reviews/`.
+
+| # | Finding | Where | Status |
+|---|---|---|---|
+| S2-2 | Shadow evals passed or failed at a fixed 0.5 and read a judge that gave no verdict as a failed span | `scripts/shadow-eval.py` | Fixed (`judge-calibration`) |
+| S2-5 | Reference example: the 3σ anomaly check includes the latest price in the mean and σ, so with fewer than 11 points it can never fire (max z = (n−1)/√n, 1.79 for the default five) | `examples/oil-price-agent/workflows/activities.py` | Fixed (`reference-example-on-owned-hardware`) |
+| S2-6 | Reference example: `json.loads` on the model's answer fails on a fenced JSON block, which small local models write; confidence falls to 0 and the HITL gate trips for the wrong reason | same | Fixed (`reference-example-on-owned-hardware`) |
+| S2-7 | Reference example: its gate uses the unaddressed `hitl_approved` signal, so it can never reach the portal's HITL queue; a portal round trip needs `run_with_hitl_gate(compliance=True)`, `requested_by`, and the compliance and DLQ activities registered | `examples/oil-price-agent/` | Fixed (`reference-example-on-owned-hardware`) |
+| S2-8 | Reference example declares `framework.version: "1.0.0"`, so every start warns of a MAJOR boundary | `examples/oil-price-agent/.agenticframework/tenant.yaml` | Fixed (`reference-example-on-owned-hardware`) |
+| S2-13 | The reference replay webhook binds `0.0.0.0`; on a laptop that is every network the laptop joins | `agentsmith/replay_webhook_server.py` | Fixed (`listeners-on-loopback`) |
+| S2-16 | Ollama.app 0.40.17 starts its server with `OLLAMA_NO_CLOUD=0` whatever `launchctl setenv` says (its own setting, `disable_ollama_cloud`, wins); the Stage 2 step now runs `ollama serve` directly | `docs/UserManual.md` › Stage 2 step 1 | Fixed |
+| S2-19 | Two listeners on every interface beside S2-13's: Compose publishes Phoenix's OTLP gRPC port as `${PHOENIX_GRPC_PORT:-4317}:4317`, so anyone on the laptop's network can write spans that shadow evals then judge; the example worker's health server listens on `*:8081` | `docker-compose.yml`, `examples/oil-price-agent/worker.py` | Fixed (`listeners-on-loopback`) |
+
 ## Release 4.0.1 (2026-11-07)
 
 The launch fixes: a piped install installs the release it announces (`piped-install-source`), the graph ignores only inside the repository (`kg-ignores-only-inside-the-repo`), a new repository's red security job says why (`first-run-security-message`), small first-user fixes (`launch-small-fixes`), OWASP Agentic and EU AI Act coverage stated, the README's audiences and limits, and no private tenant or cloud project named (`name-no-private-tenant`). See `CHANGELOG.md`.

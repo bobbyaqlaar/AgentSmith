@@ -77,8 +77,11 @@ Every threshold the evals compare against assumes a grader nobody measured.
 **`scripts/shadow-eval.py`**:
 
 - pass/fail at `fail_below.shadow` from the judge role (`run-evals`' `_registry_fail_below("shadow")`), falling
-  back to 0.5 (today's value) when none is declared, and printing which it used;
-- a verdict `no_verdict` names (an `error` key, or no numeric score) is an error: not annotated, not counted as failed, not added to
+  back to 0.5 (today's value) when none is declared, and printing which it used. A bare-number `fail_below` is
+  the golden suite's mean, not a shadow pass mark, so it leaves 0.5 in place and says so (amended for PR #123
+  review R2, `pr123-review-fixes`);
+- a verdict `no_verdict` names (an `error` key, no numeric score, or a score that is not finite or is outside
+  [0, 1], R3) is an error: not annotated, not counted as failed, not added to
   `shadow_evaluated_span_ids` (so the next run judges it again).
 
 **`fixtures/judge_calibration_base.json`**: 24 cases, 12 pass and 12 fail, labelled with a one-line

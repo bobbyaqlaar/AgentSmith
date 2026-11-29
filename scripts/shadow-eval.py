@@ -130,8 +130,21 @@ def shadow_threshold() -> tuple[float, str]:
     models.yaml, as `scripts/calibrate_judge.py` recommends it for this judge; else
     DEFAULT_SHADOW_PASS. Read through run-evals' own resolver, so the suites and the
     shadow sampler cannot disagree on where a judge's threshold lives."""
-    from _shared import load_script
+    from _shared import load_registry, load_script
 
+    # A bare `fail_below: 0.80` is the documented short form for the golden suite's
+    # MEAN (run-evals' `_registry_fail_below` returns it for every suite). A per-span
+    # pass mark is a different number, so a bare one is not read as it
+    # (.agent-rfc/designs/pr123-review-fixes.md, R2).
+    try:
+        raw = ((load_registry() or {}).get("judge") or {}).get("fail_below")
+    except Exception:  # fail-open: no agentsmith/, unreadable registry — as run-evals does
+        raw = None
+    if raw is not None and not isinstance(raw, dict):
+        return DEFAULT_SHADOW_PASS, (
+            "default — the judge role's fail_below is a bare number, which bars the golden suite's mean;"
+            " declare fail_below: {shadow: …} for a shadow pass mark"
+        )
     declared = load_script("run-evals")._registry_fail_below("shadow")
     if declared is None:
         return DEFAULT_SHADOW_PASS, "default (the judge role declares no readable fail_below.shadow)"
@@ -153,7 +166,12 @@ def shadow_prompt(input_value: str, output_value: str) -> str:
     )
 
 
-def _annotate_shadow_result(span_id: str, scored: dict, pass_mark: float = DEFAULT_SHADOW_PASS) -> None:
+def _annotate_shadow_result(
+    span_id: str, scored: dict, pass_mark: float = DEFAULT_SHADOW_PASS, environment: str = "production"
+) -> None:
+    """Write one verdict. Its metadata names the environment the span was sampled
+    from, so a staging verdict stays labelled once the run is over: the portal's
+    Suggested promotions shows it (.agent-rfc/designs/pr123-review-fixes.md, R1)."""
     _phoenix_post(
         "/v1/span_annotations",
         {
@@ -167,7 +185,7 @@ def _annotate_shadow_result(span_id: str, scored: dict, pass_mark: float = DEFAU
                         "score": float(scored.get("score", 0.0)),
                         "explanation": scored.get("quality_notes", ""),
                     },
-                    "metadata": {"eval.type": "shadow"},
+                    "metadata": {"eval.type": "shadow", "environment": environment},
                 }
             ]
         },
@@ -236,7 +254,7 @@ def run_shadow_eval(sample_rate: float = 0.05, since_hours: float = 24.0, enviro
             continue
 
         try:
-            _annotate_shadow_result(span_id, scored, pass_mark)
+            _annotate_shadow_result(span_id, scored, pass_mark, environment)
         except Exception as exc:
             print(f"   ⚠️  Failed to write shadow_eval annotation for {span_id}: {exc}")
             stats["errors"] += 1
@@ -267,13 +285,13 @@ if __name__ == "__main__":
         "--sample-rate",
         type=float,
         default=0.05,
-        help="Fraction of production spans to judge (default: 0.05)",
+        help="Fraction of the chosen --environment's spans to judge (default: 0.05)",
     )
     parser.add_argument(
         "--since-hours",
         type=float,
         default=24.0,
-        help="Window of production spans to consider (default: 24)",
+        help="Window of spans, from the chosen --environment, to consider (default: 24)",
     )
     parser.add_argument(
         "--environment",

@@ -49,7 +49,10 @@ Shadow evals cannot judge anything the reference example emits (S2-1, checked on
   `PREDICTION_TRACE_PAYLOADS=1`, then `shadow-eval.py --environment staging`, then reads the failure in the portal
   and promotes it with `agentsmith promote`; it says in so many words that shadow evals on production-redacted
   traces are not possible yet (S2-1, option A). The CHANGELOG says the same.
-- Nothing in `agentsmith/llm_gateway.py`, the redactor or the portal changes.
+- **Amended (PR #123 review R1, `pr123-review-fixes`):** the label was on the console and in the docs only. The
+  `shadow_eval` annotation now records the sampled `environment` in its metadata, the portal's Suggested
+  promotions shows it as a badge, and a promoted golden case records its `source`.
+- Nothing in `agentsmith/llm_gateway.py` or the redactor changes.
 
 ## Pillars
 

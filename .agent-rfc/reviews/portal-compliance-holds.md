@@ -62,3 +62,7 @@ Gates run: ruff; the test file; the process gate against the commit.
 Levers reviewed: `run-the-gates-ci-lists`.
 
 KG query: kg:752ff92fbccd
+
+## Pass 5 — findings: 0
+
+Re-read `portal/app/ops/apps/[id]/page.tsx`, `portal/package.json` and `portal/test/promotions.test.ts` after `.agent-rfc/designs/pr123-review-fixes.md` (PR #123 review fixes, reviewed in `.agent-rfc/reviews/pr123-review-fixes.md`). The page change is two badges in Suggested promotions; no compliance hold or its controls change. `portal/test/scripts.test.ts` (no test file left out of `npm test`) passes with the new file listed. Nothing new.
