@@ -192,6 +192,22 @@ def test_parser_covers_the_shell_functions_it_replaced():
         assert parser.parse_args(argv) is not None
 
 
+def test_promote_passes_its_source_to_the_script(monkeypatch):
+    # PR #123 review R1: `agentsmith promote --source` is how a golden case records where it came from.
+    from agentsmith.machine import ops
+
+    calls: list[tuple[str, list[str]]] = []
+    monkeypatch.setattr(ops, "_run_script", lambda name, args, out, **k: calls.append((name, list(args))) or 0)
+    monkeypatch.setattr(ops, "evals", lambda out=print, env=None: 0)
+    parser = build_parser()
+    args = parser.parse_args(["promote", "c", "q", "o", "--source", "staging run stage2-shadow-4"])
+    assert args.func(args) == 0
+    args = parser.parse_args(["promote", "c", "q", "o"])
+    assert args.func(args) == 0
+    assert calls == [("promote-learning.py", ["c", "q", "o", "--source", "staging run stage2-shadow-4"]),
+                     ("promote-learning.py", ["c", "q", "o"])]
+
+
 def _leaf_parsers(parser: argparse.ArgumentParser, path=()):
     subparsers = [a for a in parser._actions if isinstance(a, argparse._SubParsersAction)]
     if not subparsers:

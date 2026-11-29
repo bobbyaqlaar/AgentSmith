@@ -256,7 +256,14 @@ export default async function TenantDetailPage(props: { params: Promise<{ id: st
             {suggestedPromotions.failures.map((p) => (
               <li key={p.spanId} className="border border-black/10 dark:border-white/10 rounded-lg p-3 text-sm space-y-1">
                 <div>
-                  <Badge tone="danger">score {p.score.toFixed(2)}</Badge>
+                  <Badge tone="danger">score {p.score.toFixed(2)}</Badge>{" "}
+                  {/* Where the verdict came from, as shadow-eval recorded it: a staging
+                      run's failure must not read as production's. */}
+                  {p.environment === null ? (
+                    <Badge tone="neutral">environment not recorded</Badge>
+                  ) : (
+                    <Badge tone={p.environment === "production" ? "neutral" : "warning"}>{p.environment}</Badge>
+                  )}
                   <span className="ml-2 text-black/40 dark:text-white/40 font-mono text-xs">{p.spanId}</span>
                 </div>
                 {p.inputValue && <p className="text-black/70 dark:text-white/70">Input: {p.inputValue}</p>}

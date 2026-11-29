@@ -30,6 +30,22 @@ default and `0.0.0.0` with `PHOENIX_GRPC_BIND=0.0.0.0`; the auth overlay renders
 the two servers, the Dockerfile, the docs and the backlog rows. Checked live on this Mac (29 Nov): the portal
 container reaches a host listener bound to `127.0.0.1` through `host.docker.internal`. Nothing new.
 
+## Pass 4 — findings: 2
+
+The independent review of PR #123 (`.git/agentsmith/review-pr123.md`, local), read against this design:
+
+1. R4 (minor), `guards-must-be-able-to-fail` — the Compose guard counted any `${…}` as a host, so `${BIND}`,
+   `${BIND:-}` and `${BIND-…}` passed though each can publish on every interface.
+2. R7 (nit), `screens-tell-the-truth` — "their behaviour is unchanged" held for IPv4 only: `0.0.0.0:` drops the
+   `[::]` publishing Docker did with no host.
+
+Both fixed in `.agent-rfc/designs/pr123-review-fixes.md`; this design's Approach is amended for both.
+
+## Pass 5 — findings: 0
+
+Re-read `scripts/test/test_compose_ports_name_a_host.py` and the three `0.0.0.0:` comments after the fixes; every
+tracked compose file still passes. Reviewed in full in `.agent-rfc/reviews/pr123-review-fixes.md`.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one resolver per server (`_health_host`, `_bind_host`); one compose rule (`problems`) applied to every tracked compose file.

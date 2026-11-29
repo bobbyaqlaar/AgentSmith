@@ -1648,7 +1648,7 @@ def _cmd_evals(args: argparse.Namespace) -> int:
 def _cmd_promote(args: argparse.Namespace) -> int:
     from agentsmith.machine import ops
 
-    return ops.promote(args.case_id, args.query, args.output)
+    return ops.promote(args.case_id, args.query, args.output, source=args.source)
 
 
 def _cmd_tenant_promote(args: argparse.Namespace) -> int:
@@ -1980,6 +1980,8 @@ def build_parser() -> argparse.ArgumentParser:
     promote.add_argument("case_id")
     promote.add_argument("query")
     promote.add_argument("output")
+    promote.add_argument("--source", default=None,
+                         help="where the case came from, e.g. 'staging run stage2-shadow-4' (recorded on the case)")
     promote.set_defaults(func=_cmd_promote)
 
 

@@ -514,24 +514,26 @@ and to failing cases, and the four counts of judge against person. `judged at:` 
 On `calibrated`, the tool prints a line like:
 
 ```yaml
-    fail_below: {shadow: 0.55, golden: 0.75}   # calibrated 2026-11-24 on set 3f2a…
+    fail_below: {shadow: 0.80, golden: 0.95}   # calibrated 2026-11-26 on set 3dc7ae5f46ad…
 ```
 
-Add it to the `judge` role in the tenant's `models.yaml`:
+Add it to the `judge` role in the tenant's `models.yaml` (these are the numbers `gemma3:4b` calibrated to on the
+Stage 2 Mac; yours come from your own run):
 
 ```yaml
   judge:
-    id: "falcon3:3b"
+    id: "gemma3:4b"
     provider: ollama
     endpoint: "${OLLAMA_BASE_URL}/v1"
     cost_per_input_token: 0
     cost_per_output_token: 0
     degrade_to: null
-    fail_below: {shadow: 0.55, golden: 0.75}   # calibrated 2026-11-24 on set 3f2a…
+    fail_below: {shadow: 0.80, golden: 0.95}   # calibrated 2026-11-26 on set 3dc7ae5f46ad…
 ```
 
 From then on `run-evals.py` compares the golden suite's average with `golden`, and shadow evals mark a span
-failed below `shadow` (0.5 until you declare one). Keep `calibration.json`: it records the judge, where it ran,
+failed below `shadow` (0.5 until you declare one; a bare `fail_below: 0.80` bars only the golden suite's
+mean, and shadow evals keep 0.5 and say so). Keep `calibration.json`: it records the judge, where it ran,
 the exact set (by sha256) and every score, which is the evidence behind the two numbers.
 
 Use the numbers your machine produced, not the example above or another machine's: the same judge can score
@@ -1149,7 +1151,7 @@ program (`agentsmith/cli.py`), so `agentsmith <command> --help` is always curren
 | `agentsmith ops` | `settings`; on a compliance profile `stop --reason WHY [--scope ID] [--tenant ID]`, `resume [--scope ID] [--tenant ID]`, `forward [--tenant ID]`, `verify [--tenant ID]`, `purge [--apply] [--tenant ID]`, `restore-drill --restored-url URL [--tenant ID]` | Send what this repository's `tenant.yaml` declares the portal should know — the budget cap, the replay webhook URL; never a secret — as an Ops `settings` message (`contract/ops/v1/protocol.md`), to `OPS_PORTAL_URL` with this app's `OPS_PORTAL_TOKEN`. For a tenant without AgentSmith's worker, which reports its settings itself at start-up. Fails on a refusal (400, 401, a redirect), warns when the portal is unwell, and says so when none is configured. |
 | `agentsmith security` | `check [--control ID]... [--evidence-dir DIR]`, `redaction --environment staging\|production [--emitter "<command>"]` | AgentSmith as a security provider (`contract/security/v1/protocol.md`). `check`: one row per control for this repository — its pack, its declared posture, its telemetry wire — as JSON; a control about AgentSmith's own code is not run for a tenant. `redaction`: run the declared emitter with planted probes against a loopback receiver and say whether one reached the wire. The request comes on stdin, or the flags write it. Exit 0 whenever it answers; `.githooks/process-gate security …` maps the verdict to a CI step. |
 | `agentsmith evals` | `[run [--suite SUITE]]` | With no verb: sync HITL feedback from Phoenix, then run the eval scorecard. `run`: AgentSmith as an evals provider (`contract/evals/v1/protocol.md`) — judge one suite of this repository's own dataset and print its scorecard as JSON; the request comes on stdin, or `--suite` writes it. Exit 0 whenever it answers; the verdict (`pass`, `fail`, `no_verdict`, `not_gradable`) is in the scorecard, and `.githooks/process-gate evals run --suite SUITE` maps it to a CI step. |
-| `agentsmith promote` | `<id> <query> <output>` | Promote a production fix to the golden dataset and re-run evals. |
+| `agentsmith promote` | `<id> <query> <output> [--source <where>]` | Promote a fix to the golden dataset and re-run evals. `--source` (e.g. `'staging run stage2-shadow-4'`) is recorded on the case; without it the case records `"unstated"`. |
 | `python3 scripts/run-evals.py --suite adversarial` | — | Prompt-injection / jailbreak suite (`ADVERSARIAL_FAIL_ABOVE`). Deterministic — no judge model, so it gates on every PR with no credential. |
 | `python3 scripts/run-evals.py --suite rag_poison` | — | RAG poisoning suite (`RAG_POISON_FAIL_ABOVE`). Scores `prompt_guard.scan_documents` over poisoned/benign document twins. Deterministic — no judge, no credential. Proves poisoned context is quarantined before prompt assembly; makes no claim about a model's own resistance. |
 | `python3 scripts/run-evals.py` | `--skip-without-judge-credentials` | Skip (exit 0) when the `judge` role's credential is absent, naming the variable. For CI steps that must not go red on an unconfigured judge. See docs/UserManual.md "When a gate blocks, and when it steps aside". |
@@ -2177,9 +2179,12 @@ Unload the app's model (`ollama stop phi4-mini`), then judge the staging spans w
 env -i PATH=/usr/bin:/bin HOME=$HOME AGENTSMITH_DIR=$AGENTSMITH_DIR PYTHONPATH=$AGENTSMITH_DIR bash -c 'set -a; . ./.env; set +a; exec '"$AGENTSMITH_DIR"'/.venv/bin/python '"$AGENTSMITH_DIR"'/scripts/shadow-eval.py --sample-rate 1.0 --since-hours 1 --environment staging'
 ```
 
-Each span gets a `shadow_eval` annotation in Phoenix. **Ops › Apps › oil-price-demo › Suggested promotions**
-lists every span scored below the judge's `fail_below.shadow`. Promoting one is a person's decision:
-`agentsmith promote <case-id> '<input>' '<the correct output>'` adds it to the app's golden set. Set
+Each span gets a `shadow_eval` annotation in Phoenix that records the environment it was sampled from.
+**Ops › Apps › oil-price-demo › Suggested promotions** lists every span scored below the judge's
+`fail_below.shadow`, each with an environment badge (here `staging`). Promoting one is a person's decision, and the
+case says where it came from:
+`agentsmith promote <case-id> '<input>' '<the correct output>' --source 'staging run stage2-shadow-<n>'` adds it to
+the app's golden set with that `source` (a case promoted without `--source` records `"unstated"`). Set
 `ENVIRONMENT` back to `production` and remove `PREDICTION_TRACE_PAYLOADS` when you are done.
 
 On the machine this guide was written on (2026-11-27), four staging runs scored 1.00, 0.95, 1.00 and 1.00, and the

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from typing import Any, Optional
 
@@ -205,7 +206,7 @@ def run_judge(prompt: str, judge_model: str) -> dict[str, Any]:
 def no_verdict(scored: dict[str, Any]) -> Optional[str]:
     """Why `scored` is not a verdict, or None when it is one.
 
-    A judge call that errored, or answered without a numeric `score`, says nothing
+    A judge call that errored, or answered without a finite `score` in [0, 1], says nothing
     about the output it was shown. shadow-eval and calibrate_judge ask this first,
     so neither reads "the judge said nothing" as a score of zero
     (.agent-rfc/designs/judge-calibration.md). run-evals.py does not yet: a
@@ -215,6 +216,13 @@ def no_verdict(scored: dict[str, Any]) -> Optional[str]:
     score = scored.get("score")
     if isinstance(score, bool) or not isinstance(score, (int, float)):
         return f"the verdict carries no numeric score (got {score!r})"
+    # An answer on another scale is not a score on this one: 8 from a judge that
+    # read "0-10" would clear every threshold, and NaN (json.loads reads it) would
+    # be annotated `fail` (.agent-rfc/designs/pr123-review-fixes.md, R3).
+    if not math.isfinite(score):
+        return f"the verdict's score is not a finite number (got {score!r})"
+    if not 0 <= score <= 1:
+        return f"the verdict's score {score!r} is outside 0–1"
     return None
 
 

@@ -29,7 +29,8 @@ services:
     container_name: agenticframework-caddy
     restart: unless-stopped
     ports:
-      # Every interface, on purpose: this is the authenticated way in from other machines.
+      # Every IPv4 interface, on purpose: this is the authenticated way in from other machines.
+      # `0.0.0.0:` is IPv4 only; an IPv6 client needs a `[::]:` line as well.
       - "0.0.0.0:${PHOENIX_AUTH_PORT:-6007}:80"
     environment:
       PHOENIX_BASIC_AUTH_USER: "${PHOENIX_BASIC_AUTH_USER:?Set PHOENIX_BASIC_AUTH_USER in .env}"

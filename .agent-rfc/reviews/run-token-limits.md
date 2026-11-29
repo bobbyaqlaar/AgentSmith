@@ -117,3 +117,7 @@ Gates run: ruff; mypy; the test file; the process gate against the commit.
 Levers reviewed: `test-that-cannot-fail`.
 
 KG query: kg:5ef85d2d8a0e
+
+## Pass 10 — findings: 0
+
+Re-read `portal/app/ops/apps/[id]/page.tsx`, `portal/lib/promotions.ts`, `portal/package.json` and `portal/test/promotions.test.ts` after `.agent-rfc/designs/pr123-review-fixes.md` (PR #123 review fixes, reviewed in `.agent-rfc/reviews/pr123-review-fixes.md`). The Recent runs list and its token column are unchanged; `promotions.ts` gains one field read from the annotation's metadata. `npm test` and `tsc --noEmit` pass. Nothing new.

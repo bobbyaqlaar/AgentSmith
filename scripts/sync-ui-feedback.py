@@ -168,6 +168,10 @@ def sync() -> dict:
                 or f"Phoenix annotation: {label} on span {span_id}",
                 resolved_by=os.environ.get("AGENT_OWNER_ID", "phoenix-sync"),
                 rerun_evals=False,  # Caller decides when to re-run
+                # Where the case came from, so a staging span's case stays labelled in
+                # the golden set (.agent-rfc/designs/pr123-review-fixes.md, R1).
+                source=f"Phoenix annotation ({label}) on span {span_id}"
+                + (f", {span_attrs['environment']}" if isinstance(span_attrs.get("environment"), str) else ""),
             )
             already_synced.add(span_id)
             synced_ids.append(span_id)

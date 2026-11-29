@@ -41,6 +41,10 @@ and gained one, the new test's import of `scripts/verify_system.py`.
 
 Rebuilt on `main` `cdf04e1` (2026-11-23; PR #117 rebuilt on `main` with the owner's approval). The commit's files are unchanged; the knowledge graph was rebuilt on the new tree, so the scope moved from `kg:209a44891ed1` to `kg:b8904c0445a1`. Gained: `scripts/test/test_agent_tokens.py`. Lost: none. The gained file was run on this tree: `python3 -m pytest -q scripts/test/test_agent_tokens.py`, 81 passed.
 
+## Pass 4 — findings: 0
+
+Re-read `scripts/test/test_shadow_eval.py`, `scripts/test/test_promotion_loop.py` and `scripts/test/test_compose_ports_name_a_host.py` after `.agent-rfc/designs/pr123-review-fixes.md` (PR #123 review fixes, reviewed in `.agent-rfc/reviews/pr123-review-fixes.md`). Tests are only added; no assertion is removed or loosened. `_run_with` in `test_shadow_eval.py` gains an `environment` argument (default production, as before) and stubs `_shared.load_registry`, so its results no longer depend on this checkout's `models.yaml`. The Compose guard's `_short_form_names_host` got stricter. Nothing new.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one `policy_transitions` for a commit and a range; one graph build, from nothing.

@@ -87,6 +87,10 @@ links on it; only the tree tests read this repository.
 - `scripts/test/test_trace_graph.py` in a `--depth 1 --no-tags` clone of the commit: 8 passed. In this checkout:
   8 passed. The freshness test caught the stale fixture after the test file changed, before the rebuild.
 
+## Pass 8 — findings: 0
+
+Re-read `agentsmith/cli.py` after `.agent-rfc/designs/pr123-review-fixes.md` (PR #123 review fixes, reviewed in `.agent-rfc/reviews/pr123-review-fixes.md`): one optional flag on `agentsmith promote`, nothing in the graph or gate commands. Both committed graphs were rebuilt from the tree (`agentsmith gate kg check` and `scripts/trace_graph.py --check` clean). Nothing new.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — imports resolved once, in the knowledge graph, and read by the trace graph; one HTTP Basic decision, in `basicSignIn()`.

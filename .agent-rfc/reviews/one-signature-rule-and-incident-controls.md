@@ -30,6 +30,10 @@ Against `docs/review-levers.md`, by hand mutants (seven).
 - The portal keeps its own copy of the rule (TypeScript cannot call the port); the shared case file is the pin
   `pin-unremovable-duplicates` asks for.
 
+## Pass 3 — findings: 0
+
+Re-read `portal/package.json` after `.agent-rfc/designs/pr123-review-fixes.md` (PR #123 review fixes, reviewed in `.agent-rfc/reviews/pr123-review-fixes.md`). `npm test` gains `test/promotions.test.ts`; every signature and incident test this design added still runs (`complianceState.test.ts` in `npm test`, `incidentsDb.test.ts` in `npm run test:db`), and `npm test` passes. Nothing new.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one rule, two implementations pinned by one case file; one `submitOnce` for every write control; incident writes moved to `portal/lib/incidents.ts`.

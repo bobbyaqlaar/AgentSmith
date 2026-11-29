@@ -1442,6 +1442,37 @@
    "scope_unmatched": []
   },
   {
+   "id": ".agent-rfc/designs/pr123-review-fixes.md",
+   "type": "design",
+   "status": "active",
+   "scope": [
+    "scripts/shadow-eval.py",
+    "scripts/eval_judge.py",
+    "scripts/promote-learning.py",
+    "scripts/sync-ui-feedback.py",
+    "scripts/test/test_shadow_eval.py",
+    "scripts/test/test_promotion_loop.py",
+    "scripts/test/test_compose_ports_name_a_host.py",
+    "agentsmith/cli.py",
+    "agentsmith/machine/ops.py",
+    "agentsmith/test/test_cli.py",
+    "portal/lib/promotions.ts",
+    "portal/app/ops/apps/[id]/page.tsx",
+    "portal/test/promotions.test.ts",
+    "portal/package.json",
+    "docker-compose.auth.yml",
+    "templates/onprem-deploy/docker-compose.envoy.yml",
+    "templates/onprem-deploy/docker-compose.traefik.yml",
+    ".agent-rfc/fixtures/knowledge_graph.json",
+    ".agent-rfc/fixtures/trace_graph.json",
+    "docs/UserManual.md",
+    "docs/PRODUCT_BACKLOG.md",
+    "docs/PRODUCT_ARCHIVE.md",
+    "CHANGELOG.md"
+   ],
+   "scope_unmatched": []
+  },
+  {
    "id": ".agent-rfc/designs/process-gates-tenants.md",
    "type": "design",
    "status": "done",
@@ -2827,6 +2858,10 @@
     [
      4,
      0
+    ],
+    [
+     5,
+     0
     ]
    ],
    "signoff": true
@@ -3718,6 +3753,14 @@
     [
      10,
      0
+    ],
+    [
+     11,
+     3
+    ],
+    [
+     12,
+     0
     ]
    ],
    "signoff": true
@@ -3889,6 +3932,14 @@
     [
      3,
      0
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     5,
+     0
     ]
    ],
    "signoff": true
@@ -4026,6 +4077,10 @@
     [
      2,
      0
+    ],
+    [
+     3,
+     0
     ]
    ],
    "signoff": true
@@ -4126,6 +4181,10 @@
     [
      7,
      0
+    ],
+    [
+     8,
+     0
     ]
    ],
    "signoff": true
@@ -4144,6 +4203,10 @@
     ],
     [
      3,
+     0
+    ],
+    [
+     4,
      0
     ]
    ],
@@ -4205,6 +4268,10 @@
     ],
     [
      4,
+     0
+    ],
+    [
+     5,
      0
     ]
    ],
@@ -4362,6 +4429,21 @@
     [
      1,
      3
+    ],
+    [
+     2,
+     0
+    ]
+   ],
+   "signoff": true
+  },
+  {
+   "id": ".agent-rfc/reviews/pr123-review-fixes.md",
+   "type": "review",
+   "passes": [
+    [
+     1,
+     2
     ],
     [
      2,
@@ -4881,6 +4963,10 @@
     [
      9,
      0
+    ],
+    [
+     10,
+     0
     ]
    ],
    "signoff": true
@@ -5066,6 +5152,14 @@
     ],
     [
      3,
+     0
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     5,
      0
     ]
    ],
@@ -5450,6 +5544,10 @@
     [
      3,
      0
+    ],
+    [
+     4,
+     0
     ]
    ],
    "signoff": true
@@ -5532,6 +5630,10 @@
     ],
     [
      2,
+     0
+    ],
+    [
+     3,
      0
     ]
    ],
@@ -6559,7 +6661,7 @@
   {
    "id": "agentsmith/cli.py",
    "type": "file",
-   "loc": 2094,
+   "loc": 2096,
    "in_kg": true,
    "symbols": 71
   },
@@ -6678,7 +6780,7 @@
   {
    "id": "agentsmith/machine/ops.py",
    "type": "file",
-   "loc": 659,
+   "loc": 663,
    "in_kg": true,
    "symbols": 29
   },
@@ -6874,9 +6976,9 @@
   {
    "id": "agentsmith/test/test_cli.py",
    "type": "test",
-   "loc": 521,
+   "loc": 537,
    "in_kg": true,
-   "symbols": 34
+   "symbols": 35
   },
   {
    "id": "agentsmith/test/test_compliance_runtime.py",
@@ -7791,7 +7893,7 @@
   {
    "id": "portal/app/ops/apps/[id]/page.tsx",
    "type": "file",
-   "loc": 275,
+   "loc": 282,
    "in_kg": true,
    "symbols": 2
   },
@@ -8225,7 +8327,7 @@
   {
    "id": "portal/lib/promotions.ts",
    "type": "file",
-   "loc": 131,
+   "loc": 142,
    "in_kg": true,
    "symbols": 3
   },
@@ -8517,6 +8619,13 @@
    "symbols": 0
   },
   {
+   "id": "portal/test/promotions.test.ts",
+   "type": "test",
+   "loc": 77,
+   "in_kg": true,
+   "symbols": 0
+  },
+  {
    "id": "portal/test/proxy.test.ts",
    "type": "test",
    "loc": 95,
@@ -8729,7 +8838,7 @@
   {
    "id": "scripts/eval_judge.py",
    "type": "file",
-   "loc": 332,
+   "loc": 340,
    "in_kg": true,
    "symbols": 7
   },
@@ -8869,7 +8978,7 @@
   {
    "id": "scripts/promote-learning.py",
    "type": "file",
-   "loc": 206,
+   "loc": 217,
    "in_kg": true,
    "symbols": 5
   },
@@ -9051,14 +9160,14 @@
   {
    "id": "scripts/shadow-eval.py",
    "type": "file",
-   "loc": 288,
+   "loc": 306,
    "in_kg": true,
    "symbols": 8
   },
   {
    "id": "scripts/sync-ui-feedback.py",
    "type": "file",
-   "loc": 196,
+   "loc": 200,
    "in_kg": true,
    "symbols": 5
   },
@@ -9191,9 +9300,9 @@
   {
    "id": "scripts/test/test_compose_ports_name_a_host.py",
    "type": "test",
-   "loc": 125,
+   "loc": 150,
    "in_kg": true,
-   "symbols": 14
+   "symbols": 16
   },
   {
    "id": "scripts/test/test_context_budget.py",
@@ -9611,9 +9720,9 @@
   {
    "id": "scripts/test/test_promotion_loop.py",
    "type": "test",
-   "loc": 164,
+   "loc": 201,
    "in_kg": true,
-   "symbols": 11
+   "symbols": 15
   },
   {
    "id": "scripts/test/test_provider_resolution.py",
@@ -9772,9 +9881,9 @@
   {
    "id": "scripts/test/test_shadow_eval.py",
    "type": "test",
-   "loc": 166,
+   "loc": 255,
    "in_kg": true,
-   "symbols": 15
+   "symbols": 27
   },
   {
    "id": "scripts/test/test_sovereign_residency.py",
@@ -10286,7 +10395,7 @@
    "to": "portal/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 184
+   "resolves": 185
   },
   {
    "from": "REQ-B4",
@@ -10314,7 +10423,7 @@
    "to": ".agent-rfc/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 301
+   "resolves": 303
   },
   {
    "from": "REQ-B7",
@@ -10356,7 +10465,7 @@
    "to": "portal/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 184
+   "resolves": 185
   },
   {
    "from": "agentsmith/test/_gateway_fixtures.py",
@@ -10415,6 +10524,18 @@
   {
    "from": "agentsmith/test/test_cli.py",
    "to": "agentsmith/config.py",
+   "type": "exercises",
+   "kind": "derived"
+  },
+  {
+   "from": "agentsmith/test/test_cli.py",
+   "to": "agentsmith/machine/__init__.py",
+   "type": "exercises",
+   "kind": "derived"
+  },
+  {
+   "from": "agentsmith/test/test_cli.py",
+   "to": "agentsmith/machine/ops.py",
    "type": "exercises",
    "kind": "derived"
   },
@@ -11657,6 +11778,12 @@
   {
    "from": "portal/test/phoenix.test.ts",
    "to": "portal/lib/phoenix.ts",
+   "type": "exercises",
+   "kind": "derived"
+  },
+  {
+   "from": "portal/test/promotions.test.ts",
+   "to": "portal/lib/promotions.ts",
    "type": "exercises",
    "kind": "derived"
   },
@@ -13793,6 +13920,18 @@
   {
    "from": "agentsmith/test/test_cli.py",
    "to": "agentsmith/config.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
+   "from": "agentsmith/test/test_cli.py",
+   "to": "agentsmith/machine/__init__.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
+   "from": "agentsmith/test/test_cli.py",
+   "to": "agentsmith/machine/ops.py",
    "type": "imports",
    "kind": "derived"
   },
@@ -17637,6 +17776,12 @@
    "kind": "derived"
   },
   {
+   "from": "portal/test/promotions.test.ts",
+   "to": "portal/lib/promotions.ts",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
    "from": "portal/test/recordContract.test.ts",
    "to": "portal/lib/devIngest.ts",
    "type": "imports",
@@ -20376,15 +20521,15 @@
  "summary": {
   "counts": {
    "file": 297,
-   "test": 227,
+   "test": 228,
    "requirement": 65,
-   "design": 142,
-   "review": 153
+   "design": 143,
+   "review": 154
   },
   "edges": {
-   "imports:derived": 1213,
+   "imports:derived": 1216,
    "evidence:declared": 49,
-   "exercises:derived": 456
+   "exercises:derived": 459
   },
   "requirements": {
    "REQ-B1": {
@@ -20403,10 +20548,10 @@
    },
    "REQ-B3": {
     "title": "Observability, production",
-    "evidence_files": 185,
+    "evidence_files": 186,
     "designs": null,
     "code_files": 133,
-    "tests": 68
+    "tests": 69
    },
    "REQ-B4": {
     "title": "Security",
@@ -20424,7 +20569,7 @@
    },
    "REQ-B6": {
     "title": "Explainability",
-    "evidence_files": 301,
+    "evidence_files": 303,
     "designs": null,
     "code_files": 0,
     "tests": 0
@@ -20445,10 +20590,10 @@
    },
    "REQ-B9": {
     "title": "Human in the loop",
-    "evidence_files": 311,
+    "evidence_files": 312,
     "designs": null,
     "code_files": 185,
-    "tests": 139
+    "tests": 140
    },
    "REQ-B10": {
     "title": "Sovereign: own machines, local models",
@@ -21186,7 +21331,6 @@
    "portal/lib/currentAccess.ts",
    "portal/lib/devStore.ts",
    "portal/lib/oidc.ts",
-   "portal/lib/promotions.ts",
    "portal/lib/sessionRevocation.ts",
    "portal/lib/tokenRoutes.ts",
    "scripts/check_bare_except.py",

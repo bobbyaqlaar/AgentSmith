@@ -35,6 +35,10 @@ Against `docs/review-levers.md`, by hand mutants (ten), with `COMPLIANCE_TEST_DS
   limited to `[a-z0-9-]` by the portal's `APP_ID`. "Sent" compares two portal times (the action, and when the record
   arrived), so the app's clock never enters it.
 
+## Pass 3 — findings: 0
+
+Re-read `agentsmith/cli.py` and `portal/app/ops/apps/[id]/page.tsx` after `.agent-rfc/designs/pr123-review-fixes.md` (PR #123 review fixes, reviewed in `.agent-rfc/reviews/pr123-review-fixes.md`). `ops vector-claim` and the stop control are untouched: the CLI change is `agentsmith promote --source`, and the page change is two badges in Suggested promotions. Nothing new.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one id rule for write and read; the claim reuses `_recorded_change`; the stop send mirrors `decideGate`.

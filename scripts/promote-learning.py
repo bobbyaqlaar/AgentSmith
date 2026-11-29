@@ -1,9 +1,14 @@
 """
-promote-learning.py — HITL trace promoter: production incident → golden dataset.
+promote-learning.py — HITL trace promoter: an incident or a judged trace → golden dataset.
 
 Two paths to promotion:
-  1. CLI:          python3 scripts/promote-learning.py <case-id> '<input>' '<correct-output>'
-  2. Command:      agentsmith promote <case-id> '<input>' '<correct-output>'
+  1. CLI:          python3 scripts/promote-learning.py <case-id> '<input>' '<correct-output>' [--source '<where>']
+  2. Command:      agentsmith promote <case-id> '<input>' '<correct-output>' [--source '<where>']
+
+`--source` says where the case came from ("production incident 2026-11-30",
+"staging run stage2-shadow-4"). It is written on the case, or "unstated", so
+a case promoted from a labelled staging run stays labelled in the golden set
+(.agent-rfc/designs/pr123-review-fixes.md, R1).
 
 After promotion:
   - Appends the new case to golden_evals.json.
@@ -62,9 +67,10 @@ def promote(
     resolution_note: Optional[str] = None,
     resolved_by: Optional[str] = None,
     rerun_evals: bool = True,
+    source: Optional[str] = None,
 ) -> dict:
     """
-    Promote a production trace to the golden dataset.
+    Promote a trace (a production incident, or a judged staging run) to the golden dataset.
 
     Args:
         case_id:         Unique identifier for the case (may match a log event).
@@ -74,6 +80,7 @@ def promote(
         resolution_note: Human-readable explanation of what the correct fix is.
         resolved_by:     Email / ID of the person who resolved it.
         rerun_evals:     If True, re-run the eval scorecard after promotion.
+        source:          Where the case came from; written as "unstated" when not given.
 
     Returns:
         Dict with 'case_id', 'golden_count', 'hitl_entries_resolved'.
@@ -97,6 +104,7 @@ def promote(
         "promoted_at": ts,
         "promoted_by": resolver,
         "resolution_note": resolution_note or "",
+        "source": (source or "").strip() or "unstated",
     }
     golden.append(new_case)
     _save_json(_golden_path(), golden)
@@ -181,7 +189,7 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="Promote a production trace into the golden eval dataset."
+        description="Promote a trace (a production incident or a judged staging run) into the golden eval dataset."
     )
     parser.add_argument("case_id", help="Unique case ID (may match log event name)")
     parser.add_argument("input_query", help="Input that caused the issue")
@@ -192,6 +200,8 @@ if __name__ == "__main__":
     parser.add_argument("--note", default="", help="Resolution explanation")
     parser.add_argument("--resolved-by", default="", help="Resolver email/ID")
     parser.add_argument("--no-rerun", action="store_true", help="Skip eval re-run")
+    parser.add_argument("--source", default="",
+                        help="Where the case came from, e.g. 'staging run stage2-shadow-4' (recorded on the case)")
     args = parser.parse_args()
 
     result = promote(
@@ -202,5 +212,6 @@ if __name__ == "__main__":
         resolution_note=args.note or None,
         resolved_by=args.resolved_by or None,
         rerun_evals=not args.no_rerun,
+        source=args.source or None,
     )
     print(json.dumps(result, indent=2))

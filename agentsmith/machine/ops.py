@@ -384,8 +384,12 @@ def evals(out: Out = print, env: Optional[Mapping[str, str]] = None) -> int:
     return _run_script("run-evals.py", [], out)
 
 
-def promote(case_id: str, query: str, output: str, out: Out = print, env: Optional[Mapping[str, str]] = None) -> int:
-    rc = _run_script("promote-learning.py", [case_id, query, output], out)
+def promote(case_id: str, query: str, output: str, out: Out = print, env: Optional[Mapping[str, str]] = None,
+            source: Optional[str] = None) -> int:
+    """`agentsmith promote`. `source` (where the case came from) is recorded on the
+    golden case; promote-learning.py writes "unstated" without it."""
+    args = [case_id, query, output, *(["--source", source] if source else [])]
+    rc = _run_script("promote-learning.py", args, out)
     if rc != 0:
         out("❌ promote-learning.py failed — evals not re-run")
         return rc

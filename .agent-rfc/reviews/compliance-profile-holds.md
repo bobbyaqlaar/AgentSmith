@@ -65,3 +65,7 @@ Gates run: the scratch build; the knowledge-graph check; the process gate agains
 Levers reviewed: `fixture-truth`, `gate-integrity`.
 
 KG query: kg:cbaac984cd17
+
+## Pass 5 — findings: 0
+
+Re-read `agentsmith/cli.py` after `.agent-rfc/designs/pr123-review-fixes.md` (PR #123 review fixes, reviewed in `.agent-rfc/reviews/pr123-review-fixes.md`). The only change is `agentsmith promote --source`, passed through to `promote-learning.py`; no profile check, compliance record or `dubai-gov` path is touched (`git diff agentsmith/cli.py`: the `promote` parser and `_cmd_promote` only). Nothing new.
