@@ -50,6 +50,16 @@ from activities import (  # type: ignore  # noqa: E402
 )
 
 
+def _health_host() -> str:
+    """The address the health server binds: $HEALTH_HOST, default loopback.
+
+    On a laptop every interface is every network the laptop joins, so the
+    default answers this machine only. A container's probe arrives on the
+    container's own interface, so the example's Dockerfile sets
+    HEALTH_HOST=0.0.0.0 (.agent-rfc/designs/listeners-on-loopback.md)."""
+    return os.environ.get("HEALTH_HOST", "").strip() or "127.0.0.1"
+
+
 async def _run_health_server() -> None:
     """Minimal GET /healthz -> 200 server, run alongside the Temporal poller.
 
@@ -58,7 +68,8 @@ async def _run_health_server() -> None:
     does NOT report Temporal connectivity — it's a liveness probe for the
     process itself (so a hung/crashed process gets recycled), not a
     readiness probe for "is this worker actually polling its task queue."
-    Port via $PORT (Cloud Run's convention), default 8080 for local runs.
+    Port via $PORT (Cloud Run's convention), default 8080 for local runs;
+    address via $HEALTH_HOST (`_health_host`).
     """
     from aiohttp import web
 
@@ -70,9 +81,10 @@ async def _run_health_server() -> None:
     runner = web.AppRunner(app)
     await runner.setup()
     port = int(os.environ.get("PORT", "8080"))
-    site = web.TCPSite(runner, "0.0.0.0", port)
+    host = _health_host()
+    site = web.TCPSite(runner, host, port)
     await site.start()
-    print(f"[worker] Health server listening on :{port}/healthz")
+    print(f"[worker] Health server listening on {host}:{port}/healthz")
 
 
 async def _run_worker_with_retry(tenant_id: str) -> None:

@@ -1073,6 +1073,28 @@
    "scope_unmatched": []
   },
   {
+   "id": ".agent-rfc/designs/listeners-on-loopback.md",
+   "type": "design",
+   "status": "active",
+   "scope": [
+    "docker-compose.yml",
+    "docker-compose.auth.yml",
+    "templates/onprem-deploy/docker-compose.yml",
+    "templates/onprem-deploy/docker-compose.envoy.yml",
+    "templates/onprem-deploy/docker-compose.traefik.yml",
+    "examples/oil-price-agent/worker.py",
+    "examples/oil-price-agent/Dockerfile",
+    "agentsmith/replay_webhook_server.py",
+    "agentsmith/test/test_listeners_on_loopback.py",
+    "scripts/test/test_compose_ports_name_a_host.py",
+    "docs/team-observability.md",
+    "docs/UserManual.md",
+    "docs/PRODUCT_BACKLOG.md",
+    "CHANGELOG.md"
+   ],
+   "scope_unmatched": []
+  },
+  {
    "id": ".agent-rfc/designs/migrate-exempt-from-extension-loader.md",
    "type": "design",
    "status": "done",
@@ -3847,6 +3869,25 @@
     ],
     [
      4,
+     0
+    ]
+   ],
+   "signoff": true
+  },
+  {
+   "id": ".agent-rfc/reviews/listeners-on-loopback.md",
+   "type": "review",
+   "passes": [
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     3,
      0
     ]
    ],
@@ -6728,9 +6769,9 @@
   {
    "id": "agentsmith/replay_webhook_server.py",
    "type": "file",
-   "loc": 321,
+   "loc": 333,
    "in_kg": true,
-   "symbols": 11
+   "symbols": 12
   },
   {
    "id": "agentsmith/runtime_server.py",
@@ -6969,6 +7010,13 @@
    "loc": 181,
    "in_kg": true,
    "symbols": 18
+  },
+  {
+   "id": "agentsmith/test/test_listeners_on_loopback.py",
+   "type": "test",
+   "loc": 112,
+   "in_kg": true,
+   "symbols": 15
   },
   {
    "id": "agentsmith/test/test_llm_gateway_budget.py",
@@ -7351,9 +7399,9 @@
   {
    "id": "examples/oil-price-agent/worker.py",
    "type": "file",
-   "loc": 166,
+   "loc": 178,
    "in_kg": true,
-   "symbols": 4
+   "symbols": 5
   },
   {
    "id": "examples/oil-price-agent/workflows/__init__.py",
@@ -9141,6 +9189,13 @@
    "symbols": 37
   },
   {
+   "id": "scripts/test/test_compose_ports_name_a_host.py",
+   "type": "test",
+   "loc": 125,
+   "in_kg": true,
+   "symbols": 14
+  },
+  {
    "id": "scripts/test/test_context_budget.py",
    "type": "test",
    "loc": 61,
@@ -10259,7 +10314,7 @@
    "to": ".agent-rfc/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 299
+   "resolves": 301
   },
   {
    "from": "REQ-B7",
@@ -10294,7 +10349,7 @@
    "to": "agentsmith/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 126
+   "resolves": 127
   },
   {
    "from": "REQ-B9",
@@ -10702,6 +10757,18 @@
   {
    "from": "agentsmith/test/test_judging.py",
    "to": "agentsmith/judging.py",
+   "type": "exercises",
+   "kind": "derived"
+  },
+  {
+   "from": "agentsmith/test/test_listeners_on_loopback.py",
+   "to": "agentsmith/__init__.py",
+   "type": "exercises",
+   "kind": "derived"
+  },
+  {
+   "from": "agentsmith/test/test_listeners_on_loopback.py",
+   "to": "agentsmith/replay_webhook_server.py",
    "type": "exercises",
    "kind": "derived"
   },
@@ -14080,6 +14147,18 @@
   {
    "from": "agentsmith/test/test_judging.py",
    "to": "agentsmith/judging.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
+   "from": "agentsmith/test/test_listeners_on_loopback.py",
+   "to": "agentsmith/__init__.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
+   "from": "agentsmith/test/test_listeners_on_loopback.py",
+   "to": "agentsmith/replay_webhook_server.py",
    "type": "imports",
    "kind": "derived"
   },
@@ -20297,15 +20376,15 @@
  "summary": {
   "counts": {
    "file": 297,
-   "test": 225,
+   "test": 227,
    "requirement": 65,
-   "design": 141,
-   "review": 152
+   "design": 142,
+   "review": 153
   },
   "edges": {
-   "imports:derived": 1211,
+   "imports:derived": 1213,
    "evidence:declared": 49,
-   "exercises:derived": 454
+   "exercises:derived": 456
   },
   "requirements": {
    "REQ-B1": {
@@ -20345,7 +20424,7 @@
    },
    "REQ-B6": {
     "title": "Explainability",
-    "evidence_files": 299,
+    "evidence_files": 301,
     "designs": null,
     "code_files": 0,
     "tests": 0
@@ -20366,10 +20445,10 @@
    },
    "REQ-B9": {
     "title": "Human in the loop",
-    "evidence_files": 310,
+    "evidence_files": 311,
     "designs": null,
     "code_files": 185,
-    "tests": 138
+    "tests": 139
    },
    "REQ-B10": {
     "title": "Sovereign: own machines, local models",

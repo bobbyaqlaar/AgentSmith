@@ -30,5 +30,8 @@ COPY examples/oil-price-agent/ /app/tenant/
 ENV AGENTSMITH_DIR=/app
 WORKDIR /app/tenant
 
+# The health server binds loopback unless told otherwise; a container probe
+# arrives on the container's own interface (worker.py `_health_host`).
+ENV HEALTH_HOST=0.0.0.0
 EXPOSE 8080
 CMD ["python3", "worker.py"]
