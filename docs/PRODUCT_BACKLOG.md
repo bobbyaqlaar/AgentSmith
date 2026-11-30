@@ -36,7 +36,8 @@ to move the rest to 4.2.0.
 1. #120, Ruff's security (`S`) rules, and tokens kept on https: independently reviewed (4 minors and a nit, all
    fixed; two code paths printed a configured URL with its password). It conflicts with `main` in code:
    `agentsmith/replay_webhook_server.py` and `examples/oil-price-agent/worker.py`, which #123's
-   `listeners-on-loopback` also changed. It also conflicts in `CHANGELOG.md` and the graph fixtures.
+   `listeners-on-loopback` also changed. It also conflicts in `CHANGELOG.md`, `docs/team-observability.md`, the
+   `run-token-limits` review record and the graph fixtures.
 2. #121, the invariants design with the owner's 27 decisions (2026-11-23, decision 4 revised 2026-11-26): design
    only, review closed at Pass 27. Only the graph fixtures conflict.
 3. #118, the traceability-graph design (requirement to operation), brought up to date with the phase that #117
@@ -44,7 +45,8 @@ to move the rest to 4.2.0.
 
 **Then, in the owner's order (2026-11-29):**
 1. The owner adds the four `Curated mutations (shard N/4)` checks to branch protection. Then comes the CI change that
-   stops the Python job waiting for the mutation shards (built and independently reviewed, not yet opened).
+   stops the Python job waiting for the mutation shards (built, and independently reviewed with two findings waiting
+   on the owner; not yet committed or opened).
 2. The Dependabot patch and minor bumps that are green.
 3. Counsel's licence and IP text, if it has arrived. It does not hold the cut.
 4. The release PR: the version, the `CHANGELOG.md` section, the manual's paragraph on the portal sign-in lockout
