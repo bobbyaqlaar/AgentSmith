@@ -49,6 +49,10 @@ Re-read `scripts/test/test_shadow_eval.py`, `scripts/test/test_promotion_loop.py
 
 Re-read `scripts/test/test_scratch_tenants.py` after `.agent-rfc/designs/scratch-tenants-token-docs.md` (reviewed in `.agent-rfc/reviews/scratch-tenants-token-docs.md`), which reaches this record through this design's `scripts/test/**`, fixture and CHANGELOG scope. The change is one test added after `test_every_app_has_a_matrix_entry_waiting_on_its_stacks_real_ci`, reusing `_matrix()`. No test this design added is touched, and no assertion is removed or loosened. The knowledge graph gains the new test and design and keeps `main`'s timestamps on unchanged nodes; `--check-kg` and `trace_graph.py --check` pass. CHANGELOG gains one bullet. Nothing new.
 
+## Pass 6 — findings: 0
+
+Re-read `scripts/test/test_scratch_tenants.py` after the fixes for the independent review of #124 (`.agent-rfc/reviews/scratch-tenants-token-docs.md`, passes 3 and 4). `test_the_doc_names_every_repository_the_token_must_select` now reads only the doc's opening section, and asserts each job's tenant checkout reads `${{ matrix.repo }}` or `${{ env.REPO }}`. No test this design added is touched, and no assertion is removed or loosened. Nothing new.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one `policy_transitions` for a commit and a range; one graph build, from nothing.

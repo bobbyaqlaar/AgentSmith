@@ -21,10 +21,11 @@ name: "Scratch tenants"
 # agentsmith-scratch-* repo this file pushes to (docs/scratch-tenants.md names
 # them, held to this file by test_scratch_tenants.py), with Contents:
 # read/write, Workflows: read/write (each build writes .github/workflows/)
-# and Actions: read (Metadata: read is implied). GITHUB_TOKEN cannot push to another repository.
-# The token must SELECT those repositories: a token set to "Public
-# repositories", or with a different selection, authenticates fine and then
-# gets 404 on every checkout.
+# and Actions: read (Metadata: read is implied). GITHUB_TOKEN cannot push to
+# another repository. The token must SELECT those repositories. All but
+# agentsmith-scratch-dubai-gov are public, so a token that misses one, or is
+# set to "Public repositories", still checks them out, and its push gets 403;
+# only the private one answers 404 at checkout.
 
 on:
   schedule:
@@ -242,7 +243,7 @@ jobs:
       - name: Checkout the adopted scratch repository
         uses: actions/checkout@v4
         with:
-          repository: bobbyaqlaar/agentsmith-scratch-adopted
+          repository: ${{ env.REPO }}
           token: ${{ secrets.SCRATCH_TENANTS_TOKEN }}
           path: tenant
 

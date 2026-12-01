@@ -38,6 +38,10 @@ after #117's independent review, 117-R6: this commit's message, design and the l
 
 Re-read `scripts/test/test_scratch_tenants.py` after `.agent-rfc/designs/scratch-tenants-token-docs.md` (reviewed in `.agent-rfc/reviews/scratch-tenants-token-docs.md`). The change is one test added after the matrix test: it holds the repositories `docs/scratch-tenants.md` names to the ones the workflow pushes to. This design's two dating tests and `.github/scratch-tenants/date-fixtures.sh` are untouched, and no assertion is removed or loosened. Nothing new.
 
+## Pass 5 — findings: 0
+
+Re-read `scripts/test/test_scratch_tenants.py` after the fixes for the independent review of #124 (`.agent-rfc/reviews/scratch-tenants-token-docs.md`, passes 3 and 4). `test_the_doc_names_every_repository_the_token_must_select` now reads only the doc's opening section, and asserts each job's tenant checkout reads `${{ matrix.repo }}` or `${{ env.REPO }}`. No test this design added is touched, and no assertion is removed or loosened. Nothing new.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one dating script for the drill and the signatures; the inline loop is gone.
