@@ -4223,6 +4223,10 @@
     [
      5,
      0
+    ],
+    [
+     6,
+     0
     ]
    ],
    "signoff": true
@@ -5066,6 +5070,10 @@
     [
      4,
      0
+    ],
+    [
+     5,
+     0
     ]
    ],
    "signoff": true
@@ -5095,6 +5103,14 @@
     ],
     [
      2,
+     0
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     4,
      0
     ]
    ],
@@ -9831,7 +9847,7 @@
   {
    "id": "scripts/test/test_scratch_tenants.py",
    "type": "test",
-   "loc": 629,
+   "loc": 637,
    "in_kg": true,
    "symbols": 40
   },

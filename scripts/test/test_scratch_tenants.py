@@ -61,13 +61,21 @@ def test_every_app_has_a_matrix_entry_waiting_on_its_stacks_real_ci():
 
 
 def test_the_doc_names_every_repository_the_token_must_select():
-    """The owner makes the token from docs/scratch-tenants.md. A count there, and
-    one in the workflow's comment, went stale as tenants were added
+    """docs/scratch-tenants.md § Setup tells the owner to select the repositories
+    in its opening table and the note under it. A count there, and one in the
+    workflow's comment, went stale as tenants were added
     (.agent-rfc/designs/scratch-tenants-token-docs.md)."""
-    pushed = {m["repo"] for m in _matrix()}
-    pushed.add(yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["adopted"]["env"]["REPO"])
-    doc = (REPO / "docs" / "scratch-tenants.md").read_text(encoding="utf-8")
-    named = {f"bobbyaqlaar/{r}" for r in re.findall(r"agentsmith-scratch-[a-z0-9-]*[a-z0-9]", doc)}
+    jobs = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]
+    # The repository each job checks out, and so pushes to, is the one named below.
+    checkouts = {
+        job: next(s["with"]["repository"] for s in jobs[job]["steps"] if s.get("with", {}).get("path") == "tenant")
+        for job in ("build", "adopted")
+    }
+    assert checkouts == {"build": "${{ matrix.repo }}", "adopted": "${{ env.REPO }}"}
+    pushed = {m["repo"] for m in _matrix()} | {jobs["adopted"]["env"]["REPO"]}
+    # Only the part § Setup points at: everything before the first section heading.
+    opening = (REPO / "docs" / "scratch-tenants.md").read_text(encoding="utf-8").split("\n## ", 1)[0]
+    named = {f"bobbyaqlaar/{r}" for r in re.findall(r"agentsmith-scratch-[a-z0-9-]*[a-z0-9]", opening)}
     assert named == pushed, (
         f"in the workflow, not the doc: {sorted(pushed - named)}; "
         f"in the doc, not the workflow: {sorted(named - pushed)}"

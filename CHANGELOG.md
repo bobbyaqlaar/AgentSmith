@@ -122,7 +122,12 @@ version table being consulted.
 
 - `agentsmith-supply-chain.yml` scans an app that has a `requirements.txt` with version ranges and no lock file, instead of stopping with "not pinned". Tenants take it with `agentsmith sync`.
 
-- `docs/scratch-tenants.md` names the repositories the Scratch tenants token must select, instead of counting them: the workflow's comment said five and the doc six, and it pushes to seven. A Self-Test test holds the doc's list to the workflow. The troubleshooting table says an expired token answers `Bad credentials`, which is how Scratch tenants failed from 2026-11-16 to 2026-12-01.
+- `docs/scratch-tenants.md` names the repositories the Scratch tenants token must select, instead of counting them: the workflow's comment said five and the doc six, and it pushes to seven. A Self-Test test holds the doc's list to the workflow. The troubleshooting table gives each token failure its own row:
+  - an expired token answers `Bad credentials` at checkout, which is how Scratch tenants failed from 2026-11-16 to 2026-12-01;
+  - a public scratch repository the token does not select checks out, then answers 403 at Push;
+  - only the private `agentsmith-scratch-dubai-gov` answers `Not Found`.
+
+  The doc used to file the last two under `Not Found` at checkout.
 
 - The `python-dubai-gov` scratch tenant asserts that the profile refuses its ungraded eval suites, instead of staying red. The manual says what a tenant needs before its CI can go green on the profile.
 

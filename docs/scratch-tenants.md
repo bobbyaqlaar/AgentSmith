@@ -92,10 +92,10 @@ The job pushes to other repositories, which `GITHUB_TOKEN` cannot do.
 1. Create a **fine-grained personal access token**
    (GitHub → Settings → Developer settings → Fine-grained tokens):
    - Resource owner: `bobbyaqlaar`
-   - Repository access: **Only select repositories** → every repository in the table at the top, and the private `agentsmith-scratch-dubai-gov` under it. A new app's repository must be added to the token too. Not "Public repositories": that authenticates, then every checkout fails with `Not Found`
+   - Repository access: **Only select repositories** → every repository in the table at the top, and the private `agentsmith-scratch-dubai-gov` under it. A new app's repository must be added to the token too. Not "Public repositories": every scratch repository but `agentsmith-scratch-dubai-gov` is public, so that token checks them out, and then every push is refused with 403
    - Permissions: **Contents → Read and write**, **Workflows → Read and write**, **Actions → Read-only** (Metadata is added automatically).
      Workflows is needed because each build writes the tenant's `.github/workflows/`; without it GitHub rejects any push that changes a workflow file, and accepts the rest — so a token missing it works until the first template change
-   - Expiry: your choice. When it lapses, every job fails at **Checkout agentsmith-scratch-…** with `Bad credentials`. Make a new one and store it (step 2)
+   - Expiry: your choice. When it lapses, every job fails at its scratch-repository checkout step with `Bad credentials`. Make a new one and store it (step 2)
 2. Store it on AgentSmith:
    ```bash
    gh secret set SCRATCH_TENANTS_TOKEN -R bobbyaqlaar/AgentSmith
@@ -116,8 +116,9 @@ Open the job summary's link to the tenant run, then:
 | **Build** with a `  !` line | `tenant init` could not scaffold something — every new tenant is broken the same way. The offline test in Self-Test should have failed too |
 | **Build**: `changed .gitignore` or `wrote scripts/` | the scaffold wrote something a tenant owns, or vendored AgentSmith's code — a regression in `tenant init` |
 | **Push**: `without \`workflow\` scope` | the token lacks **Workflows: Read and write**. Only pushes that change a workflow file need it, so it surfaces on the first template change |
-| **Checkout agentsmith-scratch-…**: `Bad credentials` | GitHub does not accept the stored value: the token has expired or been revoked, or the secret holds something that is not a token. Make a new one and store it (Setup, step 2). A new date on the secret does not prove the value works: on 2026-12-01 a replacement was stored and still answered `Bad credentials` |
-| **Checkout agentsmith-scratch-…**: `Not Found` | the token works but does not have that repository selected — edit the token's Repository access |
+| **Checkout** of a scratch repository (`Checkout bobbyaqlaar/agentsmith-scratch-…`, or `Checkout the adopted scratch repository`): `Bad credentials` | GitHub does not accept the stored value: the token has expired or been revoked, or the secret holds something that is not a token. Make a new one and store it (Setup, step 2). A new date on the secret does not prove the value works: on 2026-12-01 a replacement was stored and still answered `Bad credentials` |
+| **Push**: `Permission to bobbyaqlaar/agentsmith-scratch-… denied` (403) | the token works but does not select that repository. The public scratch repositories check out with any token, so a missing one shows here first (run 37472629081, when `agentsmith-scratch-adopted` was new) — edit the token's Repository access |
+| **Checkout bobbyaqlaar/agentsmith-scratch-dubai-gov**: `Not Found` | the token works but does not select that private repository — edit the token's Repository access |
 | **Wait for CI**: `cannot read Actions … (HTTP 403)` | the token lacks **Actions: Read-only** — the push worked, the tenant's CI is running, the job just cannot see it |
 | **Wait for CI**: no run appeared | the tenant's CI YAML is invalid (GitHub rejected it) or a `ci-*.yml` `name:` changed |
 | **Wait for CI**: tenant step **Install project dependencies**, `needs to be updated, but --locked` | `apps/python-uv/uv.lock` no longer matches its `pyproject.toml` — run `uv lock` there and commit both |
@@ -164,10 +165,11 @@ the next build.
   scenario for an existing one (a yarn TS app, a Poetry Python app) — needs
   `apps/<app>/`, a matrix entry naming its `stack` and repo, an entry in
   `test_scratch_tenants.py`'s `SCENARIOS` saying what makes it that scenario,
-  and a new private scratch repo **selected on the token**.
+  and a new scratch repo **selected on the token**.
   `test_scratch_tenants.py` fails until the directory, matrix entry and
   scenario agree, and until every stack has an app. Create the repo and update
-  the token *before* pushing the matrix entry, or that job fails at checkout.
+  the token *before* pushing the matrix entry, or that job fails: at Push with
+  403 if the repo is public, at checkout with `Not Found` if it is private.
   The repo also needs one commit, because `actions/checkout` cannot check out
   an empty repository. Author it as `AgentSmith scratch-tenants`, or the build
   refuses it as a hand edit; the first build replaces it.
@@ -179,11 +181,12 @@ the next build.
 
 ## Cost
 
-Private repos, ~600 KB each, no secrets of their own; the app sources add
+Public repos, except the private `agentsmith-scratch-dubai-gov`; ~600 KB each,
+no secrets of their own; the app sources add
 ~260 KB to AgentSmith (mostly the TS apps' lockfiles, which a frozen install
-needs). Per workflow run: five AgentSmith jobs (~3–5 min each) plus each
+needs). Per workflow run: one AgentSmith job per tenant (~3–5 min each) plus each
 tenant's CI (~1–4 min), weekly plus provisioning-change pushes. The offline test
-adds about two minutes to Self-Test, nearly all of it the five strict harness
-runs. Eval jobs skip rather than grade — the scratch repos
+adds about two minutes to Self-Test, nearly all of it one strict build per
+matrix app. Eval jobs skip rather than grade — the scratch repos
 hold no API keys — so a green eval there proves the workflow runs, not model
 quality.
