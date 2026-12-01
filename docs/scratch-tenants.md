@@ -92,10 +92,10 @@ The job pushes to other repositories, which `GITHUB_TOKEN` cannot do.
 1. Create a **fine-grained personal access token**
    (GitHub → Settings → Developer settings → Fine-grained tokens):
    - Resource owner: `bobbyaqlaar`
-   - Repository access: **Only select repositories** → all six `agentsmith-scratch-*` repos (a new app's repo must be added here too — `agentsmith-scratch-adopted` was added on 2026-10-06, so a token made before then needs it added). Not "Public repositories": that authenticates, then every checkout fails with `Not Found`
+   - Repository access: **Only select repositories** → every repository in the table at the top, and the private `agentsmith-scratch-dubai-gov` under it. A new app's repository must be added to the token too. Not "Public repositories": that authenticates, then every checkout fails with `Not Found`
    - Permissions: **Contents → Read and write**, **Workflows → Read and write**, **Actions → Read-only** (Metadata is added automatically).
      Workflows is needed because each build writes the tenant's `.github/workflows/`; without it GitHub rejects any push that changes a workflow file, and accepts the rest — so a token missing it works until the first template change
-   - Expiry: your choice. When it lapses, runs fail at **Checkout agentsmith-scratch-…** with an authentication error — renew it and update the secret
+   - Expiry: your choice. When it lapses, every job fails at **Checkout agentsmith-scratch-…** with `Bad credentials`. Make a new one and store it (step 2)
 2. Store it on AgentSmith:
    ```bash
    gh secret set SCRATCH_TENANTS_TOKEN -R bobbyaqlaar/AgentSmith
@@ -116,7 +116,8 @@ Open the job summary's link to the tenant run, then:
 | **Build** with a `  !` line | `tenant init` could not scaffold something — every new tenant is broken the same way. The offline test in Self-Test should have failed too |
 | **Build**: `changed .gitignore` or `wrote scripts/` | the scaffold wrote something a tenant owns, or vendored AgentSmith's code — a regression in `tenant init` |
 | **Push**: `without \`workflow\` scope` | the token lacks **Workflows: Read and write**. Only pushes that change a workflow file need it, so it surfaces on the first template change |
-| **Checkout agentsmith-scratch-…**: `Not Found` | the token does not have that repository selected (or has expired) — edit the token's Repository access |
+| **Checkout agentsmith-scratch-…**: `Bad credentials` | GitHub does not accept the stored value: the token has expired or been revoked, or the secret holds something that is not a token. Make a new one and store it (Setup, step 2). A new date on the secret does not prove the value works: on 2026-12-01 a replacement was stored and still answered `Bad credentials` |
+| **Checkout agentsmith-scratch-…**: `Not Found` | the token works but does not have that repository selected — edit the token's Repository access |
 | **Wait for CI**: `cannot read Actions … (HTTP 403)` | the token lacks **Actions: Read-only** — the push worked, the tenant's CI is running, the job just cannot see it |
 | **Wait for CI**: no run appeared | the tenant's CI YAML is invalid (GitHub rejected it) or a `ci-*.yml` `name:` changed |
 | **Wait for CI**: tenant step **Install project dependencies**, `needs to be updated, but --locked` | `apps/python-uv/uv.lock` no longer matches its `pyproject.toml` — run `uv lock` there and commit both |

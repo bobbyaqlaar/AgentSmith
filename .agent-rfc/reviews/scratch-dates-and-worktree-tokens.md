@@ -34,6 +34,10 @@ Against `docs/review-levers.md`.
 Rebuilt on `main` `cdf04e1` (2026-11-23, PR #117 rebuilt with the owner's approval). `main`'s #119 fixed P2-R4 its own way, so this commit's `scripts/agent_tokens.py` and `scripts/test/test_agent_tokens.py` hunks conflicted and were dropped for `main`'s; its CHANGELOG bullet for P2-R4 was dropped too (`main`'s bullet says it). `test_a_commit_in_a_linked_worktree_carries_its_sessions_tokens` is not added: `main`'s `test_a_real_commit_from_a_linked_worktree_carries_the_tokens` and `test_a_linked_worktree_reads_the_sessions_ledger` hold the same behaviour through the real hooks. The P2-R24 half is unchanged. The scope was recomputed on the rebuilt graph, below. (Second rebuild, 2026-11-26,
 after #117's independent review, 117-R6: this commit's message, design and the lines below now describe P2-R24 only.)
 
+## Pass 4 — findings: 0
+
+Re-read `scripts/test/test_scratch_tenants.py` after `.agent-rfc/designs/scratch-tenants-token-docs.md` (reviewed in `.agent-rfc/reviews/scratch-tenants-token-docs.md`). The change is one test added after the matrix test: it holds the repositories `docs/scratch-tenants.md` names to the ones the workflow pushes to. This design's two dating tests and `.github/scratch-tenants/date-fixtures.sh` are untouched, and no assertion is removed or loosened. Nothing new.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one dating script for the drill and the signatures; the inline loop is gone.

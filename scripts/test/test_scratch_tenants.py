@@ -60,6 +60,20 @@ def test_every_app_has_a_matrix_entry_waiting_on_its_stacks_real_ci():
         assert m["ci"] == ci_name, f"{m['app']}: the job would wait for {m['ci']!r}, CI is named {ci_name!r}"
 
 
+def test_the_doc_names_every_repository_the_token_must_select():
+    """The owner makes the token from docs/scratch-tenants.md. A count there, and
+    one in the workflow's comment, went stale as tenants were added
+    (.agent-rfc/designs/scratch-tenants-token-docs.md)."""
+    pushed = {m["repo"] for m in _matrix()}
+    pushed.add(yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["adopted"]["env"]["REPO"])
+    doc = (REPO / "docs" / "scratch-tenants.md").read_text(encoding="utf-8")
+    named = {f"bobbyaqlaar/{r}" for r in re.findall(r"agentsmith-scratch-[a-z0-9-]*[a-z0-9]", doc)}
+    assert named == pushed, (
+        f"in the workflow, not the doc: {sorted(pushed - named)}; "
+        f"in the doc, not the workflow: {sorted(named - pushed)}"
+    )
+
+
 # What makes each scenario the scenario it claims to be. Without these the
 # pnpm app could quietly regain a package-lock.json and prove nothing.
 SCENARIOS = {
