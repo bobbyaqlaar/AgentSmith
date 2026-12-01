@@ -17,10 +17,11 @@ name: "Scratch tenants"
 # (.github/scratch-tenants/build.sh), its CI taking the provider from this commit.
 # Nothing is vendored into a tenant (.agent-rfc/designs/vendoring-retired.md).
 #
-# Requires the SCRATCH_TENANTS_TOKEN secret: a fine-grained PAT scoped to the
-# agentsmith-scratch-* repos (all five) with Contents: read/write, Workflows:
-# read/write (each build writes .github/workflows/) and Actions: read
-# (Metadata: read is implied). GITHUB_TOKEN cannot push to another repository.
+# Requires the SCRATCH_TENANTS_TOKEN secret: a fine-grained PAT scoped to every
+# agentsmith-scratch-* repo this file pushes to (docs/scratch-tenants.md names
+# them, held to this file by test_scratch_tenants.py), with Contents:
+# read/write, Workflows: read/write (each build writes .github/workflows/)
+# and Actions: read (Metadata: read is implied). GITHUB_TOKEN cannot push to another repository.
 # The token must SELECT those repositories: a token set to "Public
 # repositories", or with a different selection, authenticates fine and then
 # gets 404 on every checkout.

@@ -45,6 +45,10 @@ Rebuilt on `main` `cdf04e1` (2026-11-23; PR #117 rebuilt on `main` with the owne
 
 Re-read `scripts/test/test_shadow_eval.py`, `scripts/test/test_promotion_loop.py` and `scripts/test/test_compose_ports_name_a_host.py` after `.agent-rfc/designs/pr123-review-fixes.md` (PR #123 review fixes, reviewed in `.agent-rfc/reviews/pr123-review-fixes.md`). Tests are only added; no assertion is removed or loosened. `_run_with` in `test_shadow_eval.py` gains an `environment` argument (default production, as before) and stubs `_shared.load_registry`, so its results no longer depend on this checkout's `models.yaml`. The Compose guard's `_short_form_names_host` got stricter. Nothing new.
 
+## Pass 5 — findings: 0
+
+Re-read `scripts/test/test_scratch_tenants.py` after `.agent-rfc/designs/scratch-tenants-token-docs.md` (reviewed in `.agent-rfc/reviews/scratch-tenants-token-docs.md`), which reaches this record through this design's `scripts/test/**`, fixture and CHANGELOG scope. The change is one test added after `test_every_app_has_a_matrix_entry_waiting_on_its_stacks_real_ci`, reusing `_matrix()`. No test this design added is touched, and no assertion is removed or loosened. The knowledge graph gains the new test and design and keeps `main`'s timestamps on unchanged nodes; `--check-kg` and `trace_graph.py --check` pass. CHANGELOG gains one bullet. Nothing new.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one `policy_transitions` for a commit and a range; one graph build, from nothing.

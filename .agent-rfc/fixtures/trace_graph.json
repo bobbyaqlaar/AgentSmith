@@ -1924,6 +1924,17 @@
    "scope_unmatched": []
   },
   {
+   "id": ".agent-rfc/designs/scratch-tenants-token-docs.md",
+   "type": "design",
+   "status": "active",
+   "scope": [
+    ".github/workflows/scratch-tenants.yml",
+    "docs/scratch-tenants.md",
+    "scripts/test/test_scratch_tenants.py"
+   ],
+   "scope_unmatched": []
+  },
+  {
    "id": ".agent-rfc/designs/scratch-wait-survives-red-run.md",
    "type": "design",
    "status": "done",
@@ -4208,6 +4219,10 @@
     [
      4,
      0
+    ],
+    [
+     5,
+     0
     ]
    ],
    "signoff": true
@@ -5047,12 +5062,31 @@
     [
      3,
      0
+    ],
+    [
+     4,
+     0
     ]
    ],
    "signoff": true
   },
   {
    "id": ".agent-rfc/reviews/scratch-profile-expects-ungraded.md",
+   "type": "review",
+   "passes": [
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     0
+    ]
+   ],
+   "signoff": true
+  },
+  {
+   "id": ".agent-rfc/reviews/scratch-tenants-token-docs.md",
    "type": "review",
    "passes": [
     [
@@ -9797,9 +9831,9 @@
   {
    "id": "scripts/test/test_scratch_tenants.py",
    "type": "test",
-   "loc": 615,
+   "loc": 629,
    "in_kg": true,
-   "symbols": 39
+   "symbols": 40
   },
   {
    "id": "scripts/test/test_security_contract.py",
@@ -10423,7 +10457,7 @@
    "to": ".agent-rfc/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 303
+   "resolves": 305
   },
   {
    "from": "REQ-B7",
@@ -20523,8 +20557,8 @@
    "file": 297,
    "test": 228,
    "requirement": 65,
-   "design": 143,
-   "review": 154
+   "design": 144,
+   "review": 155
   },
   "edges": {
    "imports:derived": 1216,
@@ -20569,7 +20603,7 @@
    },
    "REQ-B6": {
     "title": "Explainability",
-    "evidence_files": 303,
+    "evidence_files": 305,
     "designs": null,
     "code_files": 0,
     "tests": 0
