@@ -11540,6 +11540,22 @@
       "pillar": null,
       "created_at": "2026-12-01T08:06:53Z",
       "id": "rfc:reviews/scratch-tenants-token-docs.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Five invariants, each with an oracle and a gate, so a fix cannot be a fix of the instance",
+      "source_file": ".agent-rfc/designs/invariants-not-instances.md",
+      "pillar": null,
+      "created_at": "2026-11-27T05:31:49Z",
+      "id": "rfc:designs/invariants-not-instances.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review: invariants-not-instances",
+      "source_file": ".agent-rfc/reviews/invariants-not-instances.md",
+      "pillar": null,
+      "created_at": "2026-11-27T05:31:49Z",
+      "id": "rfc:reviews/invariants-not-instances.md"
     }
   ],
   "edges": [
