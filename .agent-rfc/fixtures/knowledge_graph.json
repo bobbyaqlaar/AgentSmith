@@ -1581,6 +1581,7 @@
         "leaks_system_prompt",
         "guard_output",
         "require_inside_boundary",
+        "is_web_url",
         "outbound_allowed",
         "guard_model_call",
         "__init__",
@@ -1590,7 +1591,7 @@
         "stop",
         "resume"
       ],
-      "last_modified": "2026-11-29T11:43:44Z",
+      "last_modified": "2026-11-27T05:31:38Z",
       "id": "agentsmith/compliance.py"
     },
     {
@@ -11564,6 +11565,64 @@
       "pillar": null,
       "created_at": "2026-11-27T05:36:06Z",
       "id": "rfc:designs/traceability-graph.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "test_security_otlp_refuses_plain_http_to_another_host",
+        "test_otlp_still_exports_to_this_machine_over_http",
+        "test_otlp_still_exports_over_https",
+        "test_intake_uses_the_one_rule",
+        "test_send_dev_record_inline_copy_matches_the_one_rule"
+      ],
+      "last_modified": "2026-11-27T05:31:38Z",
+      "id": "agentsmith/test/test_https_only_egress.py"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "repo",
+        "test_a_diff_base_spelled_like_an_option_writes_no_file",
+        "test_a_diff_base_that_is_a_ref_still_lists_the_change",
+        "test_a_revision_spelled_like_an_option_writes_no_file",
+        "test_a_revision_that_is_a_ref_still_reads_the_file",
+        "test_https_anywhere_and_http_only_to_loopback",
+        "_spooled",
+        "test_shipping_spans_to_a_file_url_keeps_them_and_says_why",
+        "test_shipping_spans_over_plain_http_to_another_host_is_refused",
+        "_audit",
+        "test_an_audit_event_is_not_sent_in_clear_or_to_a_file",
+        "test_an_audit_event_is_sent_over_https_or_to_loopback",
+        "_webhook",
+        "test_the_webhook_is_not_opened_in_clear_or_for_a_file",
+        "test_the_webhook_is_opened_over_https_or_to_loopback",
+        "test_a_conformance_receiver_must_be_https_or_loopback",
+        "test_a_loopback_conformance_receiver_is_still_reached",
+        "test_the_sovereign_probe_refuses_clear_text_to_another_host",
+        "test_the_sovereign_probe_reaches_https_or_loopback",
+        "urlopen",
+        "start"
+      ],
+      "last_modified": "2026-11-27T05:31:38Z",
+      "id": "scripts/test/test_bandit_findings.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Ruff's flake8-bandit rules (`S`) in the lint gate",
+      "source_file": ".agent-rfc/designs/ruff-s-rules.md",
+      "pillar": null,
+      "created_at": "2026-11-26T05:07:01Z",
+      "id": "rfc:designs/ruff-s-rules.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review: ruff-s-rules",
+      "source_file": ".agent-rfc/reviews/ruff-s-rules.md",
+      "pillar": null,
+      "created_at": "2026-11-26T05:07:01Z",
+      "id": "rfc:reviews/ruff-s-rules.md"
     }
   ],
   "edges": [
@@ -11910,6 +11969,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "scripts/gate_tracing.py",
+      "target": "agentsmith/compliance.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/gate_tracing.py",
       "target": "agentsmith/otlp.py"
     },
     {
@@ -12221,6 +12285,11 @@
       "edge_type": "IMPORTS",
       "source": "agentsmith/sync.py",
       "target": "agentsmith/machine/governance.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/intake.py",
+      "target": "agentsmith/compliance.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -12826,6 +12895,11 @@
       "edge_type": "IMPORTS",
       "source": "agentsmith/tenancy.py",
       "target": "agentsmith/config.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/conformance.py",
+      "target": "agentsmith/compliance.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -17646,6 +17720,76 @@
       "edge_type": "IMPORTS",
       "source": "portal/test/promotions.test.ts",
       "target": "portal/lib/promotions.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_https_only_egress.py",
+      "target": "agentsmith/__init__.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_https_only_egress.py",
+      "target": "agentsmith/compliance.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_https_only_egress.py",
+      "target": "agentsmith/intake.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_https_only_egress.py",
+      "target": "agentsmith/otlp.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "scripts/gate_kg.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "scripts/process_gate.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "agentsmith/__init__.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "agentsmith/compliance.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "scripts/gate_tracing.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "agentsmith/machine/__init__.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "agentsmith/machine/policy.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "scripts/notifier.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "agentsmith/conformance.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "scripts/verify_sovereign_endpoint.py"
     }
   ]
 }
