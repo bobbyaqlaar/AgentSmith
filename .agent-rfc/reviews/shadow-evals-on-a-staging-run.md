@@ -46,6 +46,14 @@ The independent review of PR #123 (`.git/agentsmith/review-pr123.md`, local), re
 Re-read this design's files after those fixes (`scripts/shadow-eval.py`, `scripts/test/test_shadow_eval.py`); every
 earlier test in the file passes. Reviewed in full in `.agent-rfc/reviews/pr123-review-fixes.md`.
 
+## Pass 6 — findings: 0
+
+The Ruff `S` rules (`.agent-rfc/designs/ruff-s-rules.md`, #120, rebuilt on `main` at `a528bcd` on 2026-12-01) lint
+this design's code for the first time. They raise one finding: the fail-open handler in `_record_payloads`
+(`examples/oil-price-agent/workflows/activities.py`), S110. Failing open is what this design chose (Group 2: tracing
+fails open), so the handler gains `# noqa: S110 -- fail-open: tracing must never break the step`, a comment only. The
+example's behaviour does not change. Reviewed in `.agent-rfc/reviews/ruff-s-rules.md`.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — the span is the framework's `agent_span`; the payload names are `agentsmith.tracing`'s constants, so the redactor's existing rules apply; shadow-eval's judge path is unchanged.

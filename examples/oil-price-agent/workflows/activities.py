@@ -132,7 +132,7 @@ def _record_payloads(span, environment: str, prompt: str, answer: str) -> None:
         span.set_attribute("environment", environment)
         span.set_attribute(TOOL_INPUT_ATTRIBUTE, prompt)
         span.set_attribute(TOOL_OUTPUT_ATTRIBUTE, answer)
-    except Exception:  # fail-open: tracing must never break the step
+    except Exception:  # noqa: S110 -- fail-open: tracing must never break the step
         pass
 
 
