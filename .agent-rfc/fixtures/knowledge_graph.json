@@ -598,11 +598,17 @@
         "RateLimiter",
         "env_number",
         "rate_limiter_from_env",
+        "is_web_url",
+        "web_url_refusal",
+        "display_url",
+        "unopenable",
+        "NoRedirect",
         "__init__",
         "enabled",
-        "wait"
+        "wait",
+        "redirect_request"
       ],
-      "last_modified": "2026-11-23T09:14:32Z",
+      "last_modified": "2026-11-27T05:31:58Z",
       "id": "scripts/_shared.py"
     },
     {
@@ -649,6 +655,7 @@
         "flush",
         "ShipResult",
         "ship",
+        "_shown",
         "status_line",
         "reset_for_tests",
         "SpoolExporter",
@@ -656,7 +663,7 @@
         "export",
         "shutdown"
       ],
-      "last_modified": "2026-11-23T09:14:33Z",
+      "last_modified": "2026-11-27T05:31:58Z",
       "id": "scripts/gate_tracing.py"
     },
     {
@@ -1581,7 +1588,12 @@
         "leaks_system_prompt",
         "guard_output",
         "require_inside_boundary",
+        "url_host",
         "is_web_url",
+        "web_url_refusal",
+        "display_url",
+        "unopenable",
+        "NoRedirect",
         "outbound_allowed",
         "guard_model_call",
         "__init__",
@@ -1589,9 +1601,10 @@
         "count",
         "purge",
         "stop",
-        "resume"
+        "resume",
+        "redirect_request"
       ],
-      "last_modified": "2026-11-27T05:31:38Z",
+      "last_modified": "2026-11-27T05:31:58Z",
       "id": "agentsmith/compliance.py"
     },
     {
@@ -2011,6 +2024,7 @@
         "looks_like_framework",
         "render_workflow",
         "gate_ides_module",
+        "framework_scripts_on_path",
         "init_tenant",
         "_run_tool",
         "seed_tenant_data",
@@ -2075,7 +2089,7 @@
         "main",
         "put"
       ],
-      "last_modified": "2026-11-29T15:24:29Z",
+      "last_modified": "2026-11-27T05:31:58Z",
       "id": "agentsmith/cli.py"
     },
     {
@@ -2164,6 +2178,7 @@
         "record_cases",
         "record_body",
         "_NoRedirect",
+        "ReceiverRefused",
         "run_record_receiver",
         "run_record_sender",
         "_record_schema_problem",
@@ -2241,7 +2256,7 @@
         "do_GET",
         "_answer"
       ],
-      "last_modified": "2026-11-23T09:14:33Z",
+      "last_modified": "2026-11-27T05:31:58Z",
       "id": "agentsmith/conformance.py"
     },
     {
@@ -2545,12 +2560,13 @@
       "node_type": "CodebaseFile",
       "language": "python",
       "symbols": [
+        "_this_checkout_is_the_framework",
         "_exporter",
         "spans",
         "identity_processor",
         "pytest_configure"
       ],
-      "last_modified": "2026-11-23T09:14:33Z",
+      "last_modified": "2026-11-27T05:31:58Z",
       "id": "agentsmith/test/conftest.py"
     },
     {
@@ -2619,6 +2635,7 @@
         "test_an_unreachable_database_refuses",
         "test_a_stop_flag_nobody_can_read_refuses",
         "quiet",
+        "test_a_malformed_endpoint_is_refused_not_raised_under_a_profile",
         "test_classified_data_outside_the_boundary_is_refused",
         "test_classified_data_inside_the_boundary_is_recorded",
         "test_an_unstated_class_is_treated_as_classified",
@@ -2724,7 +2741,7 @@
         "failing",
         "fetchall"
       ],
-      "last_modified": "2026-11-29T11:43:44Z",
+      "last_modified": "2026-11-27T05:31:58Z",
       "id": "agentsmith/test/test_compliance_runtime.py"
     },
     {
@@ -3162,7 +3179,6 @@
         "test_control_characters_go_and_a_list_item_stays_on_one_line",
         "test_the_mirrored_rules_are_the_contracts",
         "test_each_variable_is_read_by_the_name_its_messages_give",
-        "test_the_portal_address_rule_is_send_dev_records",
         "_init",
         "test_init_from_an_intake_scaffolds_it_and_then_consumes_it",
         "test_from_refuses_what_the_intake_decides_rather_than_letting_one_win",
@@ -3179,7 +3195,7 @@
         "do_POST",
         "log_message"
       ],
-      "last_modified": "2026-11-23T09:14:33Z",
+      "last_modified": "2026-11-27T05:31:58Z",
       "id": "agentsmith/test/test_intake.py"
     },
     {
@@ -4003,6 +4019,7 @@
         "_env",
         "phoenix_endpoint",
         "effective_mode",
+        "_shown",
         "_http_ok",
         "_git_global",
         "_git_global_get",
@@ -4030,7 +4047,7 @@
         "remove_profile_blocks",
         "uninstall"
       ],
-      "last_modified": "2026-11-29T16:15:03Z",
+      "last_modified": "2026-11-27T05:31:58Z",
       "id": "agentsmith/machine/ops.py"
     },
     {
@@ -5020,6 +5037,7 @@
         "test_data_class_required_on_gateway_calls",
         "test_residency_passes_inside",
         "test_residency_fails_outside",
+        "test_residency_names_an_endpoint_that_does_not_parse",
         "test_residency_fails_a_sink_outside",
         "test_residency_fails_no_registry",
         "test_moderation_and_name_scrubber",
@@ -5075,7 +5093,7 @@
         "test_codex_project_servers_are_read",
         "check"
       ],
-      "last_modified": "2026-11-29T11:43:44Z",
+      "last_modified": "2026-11-27T05:31:58Z",
       "id": "scripts/test/test_compliance_checks.py"
     },
     {
@@ -11570,13 +11588,44 @@
       "node_type": "CodebaseFile",
       "language": "python",
       "symbols": [
-        "test_security_otlp_refuses_plain_http_to_another_host",
-        "test_otlp_still_exports_to_this_machine_over_http",
-        "test_otlp_still_exports_over_https",
+        "test_security_is_web_url_refuses",
+        "test_is_web_url_allows",
+        "test_security_otlp_refuses_and_says_so",
+        "test_otlp_still_exports_to_this_machine_and_over_https",
         "test_intake_uses_the_one_rule",
-        "test_send_dev_record_inline_copy_matches_the_one_rule"
+        "test_send_dev_record_matches_the_one_rule",
+        "test_the_tls_front_proxies_the_auth_sidecar_not_phoenix",
+        "_scripts_shared",
+        "test_scripts_shared_rule_matches_the_one_rule",
+        "test_shared_imports_only_stdlib",
+        "test_display_url_drops_userinfo_query_and_fragment",
+        "test_scripts_shared_display_matches_the_runtime_one",
+        "test_the_exporter_refusal_does_not_log_the_password",
+        "test_the_exporter_boundary_refusal_does_not_log_the_password",
+        "_gate_tracing",
+        "test_the_span_shipping_refusal_does_not_print_the_password",
+        "test_a_user_and_password_in_the_collector_address_is_reported_not_raised",
+        "test_the_machine_package_stays_import_light",
+        "test_a_collector_that_cannot_be_reached_does_not_print_the_password",
+        "test_machine_status_does_not_print_the_password",
+        "test_intake_reports_a_user_and_password_it_cannot_send",
+        "test_the_intake_refusal_does_not_print_the_password",
+        "test_send_dev_record_reports_a_user_and_password_it_cannot_send",
+        "test_a_conformance_receiver_with_a_user_and_password_is_named_not_answered_0",
+        "test_unopenable_names_a_password_only_when_there_is_one",
+        "test_the_conformance_cli_says_a_refused_receiver_without_a_traceback",
+        "test_the_sovereign_probe_reports_a_user_and_password_it_cannot_send",
+        "test_the_refusal_phrase_names_the_first_cause_and_the_copies_agree",
+        "test_the_probe_says_the_cause_once",
+        "test_the_exporter_says_a_bad_port",
+        "test_span_shipping_says_a_bad_port",
+        "test_intake_says_a_bad_port",
+        "test_a_conformance_receiver_with_a_bad_port_is_said_by_name",
+        "test_the_conformance_cli_does_not_swallow_a_harness_bug",
+        "refuse",
+        "broken"
       ],
-      "last_modified": "2026-11-27T05:31:38Z",
+      "last_modified": "2026-11-27T05:31:58Z",
       "id": "agentsmith/test/test_https_only_egress.py"
     },
     {
@@ -11601,11 +11650,32 @@
         "test_a_conformance_receiver_must_be_https_or_loopback",
         "test_a_loopback_conformance_receiver_is_still_reached",
         "test_the_sovereign_probe_refuses_clear_text_to_another_host",
+        "test_the_sovereign_probe_refuses_an_address_with_no_host_or_that_does_not_parse",
+        "test_the_shipped_sovereign_template_passes_the_probe_rule",
         "test_the_sovereign_probe_reaches_https_or_loopback",
+        "test_the_ops_token_is_not_sent_in_clear_to_another_host",
+        "test_the_deprecated_route_does_not_send_the_shared_token_in_clear",
+        "test_signatures_are_not_sent_in_clear_inside_the_boundary",
+        "_dead_letter_notify",
+        "test_a_dead_letter_webhook_in_clear_is_not_called_and_not_logged",
+        "test_a_dead_letter_webhook_over_https_is_still_called",
+        "test_the_runtime_conformance_token_is_not_sent_in_clear",
+        "_redirecting_pair",
+        "redirecting",
+        "test_the_audit_token_does_not_follow_a_redirect",
+        "test_the_probe_token_does_not_follow_a_redirect",
+        "test_a_refused_webhook_is_said_by_variable_never_by_url",
+        "test_an_audit_write_refused_by_the_boundary_says_so",
         "urlopen",
-        "start"
+        "start",
+        "Target",
+        "Redirect",
+        "_answer",
+        "do_GET",
+        "do_POST",
+        "log_message"
       ],
-      "last_modified": "2026-11-27T05:31:38Z",
+      "last_modified": "2026-11-27T05:31:58Z",
       "id": "scripts/test/test_bandit_findings.py"
     },
     {
@@ -11613,7 +11683,7 @@
       "title": "Ruff's flake8-bandit rules (`S`) in the lint gate",
       "source_file": ".agent-rfc/designs/ruff-s-rules.md",
       "pillar": null,
-      "created_at": "2026-11-26T05:07:01Z",
+      "created_at": "2026-11-27T05:32:00Z",
       "id": "rfc:designs/ruff-s-rules.md"
     },
     {
@@ -11621,8 +11691,25 @@
       "title": "Review: ruff-s-rules",
       "source_file": ".agent-rfc/reviews/ruff-s-rules.md",
       "pillar": null,
-      "created_at": "2026-11-26T05:07:01Z",
+      "created_at": "2026-11-27T05:32:00Z",
       "id": "rfc:reviews/ruff-s-rules.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "fresh_gate_ides",
+        "_fake_framework",
+        "test_gate_ides_module_leaves_sys_path_as_it_found_it",
+        "test_an_entry_already_on_sys_path_is_neither_duplicated_nor_removed",
+        "test_the_entry_is_removed_when_the_block_raises",
+        "_git",
+        "tenant",
+        "test_adopt_and_sync_leave_sys_path_as_they_found_it",
+        "test_the_suite_resolves_this_checkout_not_the_machines_install"
+      ],
+      "last_modified": "2026-11-27T05:31:58Z",
+      "id": "agentsmith/test/test_framework_scripts_path.py"
     }
   ],
   "edges": [
@@ -12038,6 +12125,11 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "scripts/send_dev_record.py",
+      "target": "scripts/_shared.py"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "scripts/gate_ides.py",
       "target": "scripts/gate_models.py"
     },
@@ -12269,12 +12361,12 @@
     {
       "edge_type": "IMPORTS",
       "source": "agentsmith/sync.py",
-      "target": "scripts/gate_ides.py"
+      "target": "agentsmith/config.py"
     },
     {
       "edge_type": "IMPORTS",
       "source": "agentsmith/sync.py",
-      "target": "agentsmith/config.py"
+      "target": "scripts/gate_ides.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -12649,12 +12741,12 @@
     {
       "edge_type": "IMPORTS",
       "source": "agentsmith/adopt.py",
-      "target": "scripts/gate_ides.py"
+      "target": "agentsmith/config.py"
     },
     {
       "edge_type": "IMPORTS",
       "source": "agentsmith/adopt.py",
-      "target": "agentsmith/config.py"
+      "target": "scripts/gate_ides.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -12864,11 +12956,6 @@
     {
       "edge_type": "IMPORTS",
       "source": "agentsmith/cli.py",
-      "target": "scripts/gate_ides.py"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "agentsmith/cli.py",
       "target": "agentsmith/intake.py"
     },
     {
@@ -12880,6 +12967,11 @@
       "edge_type": "IMPORTS",
       "source": "agentsmith/cli.py",
       "target": "agentsmith/mcp_pin.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/cli.py",
+      "target": "scripts/gate_ides.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -13800,6 +13892,11 @@
       "edge_type": "IMPORTS",
       "source": "agentsmith/machine/ops.py",
       "target": "agentsmith/machine/policy.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/machine/ops.py",
+      "target": "agentsmith/compliance.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -17743,6 +17840,41 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_https_only_egress.py",
+      "target": "scripts/_shared.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_https_only_egress.py",
+      "target": "scripts/gate_tracing.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_https_only_egress.py",
+      "target": "agentsmith/machine/__init__.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_https_only_egress.py",
+      "target": "agentsmith/machine/ops.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_https_only_egress.py",
+      "target": "agentsmith/conformance.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_https_only_egress.py",
+      "target": "agentsmith/cli.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_https_only_egress.py",
+      "target": "scripts/verify_sovereign_endpoint.py"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "scripts/test/test_bandit_findings.py",
       "target": "scripts/gate_kg.py"
     },
@@ -17790,6 +17922,51 @@
       "edge_type": "IMPORTS",
       "source": "scripts/test/test_bandit_findings.py",
       "target": "scripts/verify_sovereign_endpoint.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "scripts/_shared.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "agentsmith/ops_contract.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "agentsmith/llm_gateway.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "scripts/compliance_port.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "scripts/test/test_compliance_port.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_bandit_findings.py",
+      "target": "agentsmith/dead_letter.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_framework_scripts_path.py",
+      "target": "agentsmith/cli.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_framework_scripts_path.py",
+      "target": "agentsmith/adopt.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "agentsmith/test/test_framework_scripts_path.py",
+      "target": "agentsmith/sync.py"
     }
   ]
 }
