@@ -73,3 +73,11 @@ Gates run: `ruff check .` (0.15.20) clean; `pytest scripts/test/test_compose_por
 Levers reviewed: `declared-vs-enforced`, `guards-must-be-able-to-fail`, `ambiguous-signals`, `grep-for-siblings`, `docs-match-behaviour`, `runnable-docs`, `prove-it-fails-first`, `fix-the-class-not-the-case`.
 
 KG query: kg:40593bc79a03
+
+## Pass 6 — findings: 0
+
+`docs/team-observability.md` › Configure each developer, as merged with the Ruff `S` change (#120, rebuilt on `main` at
+`a528bcd`; `.agent-rfc/reviews/ruff-s-rules.md` Passes 20–22). That change's https-only text now comes first, and this
+design's gRPC paragraph ran on from it, so a reader could take port 4317 as a plaintext way around the https rule. The
+paragraph is now its own and says that AgentSmith's own exporter has no gRPC path (no gRPC code in `agentsmith/`), and
+that port 4317 carries other OTLP senders' spans in clear. The loopback default and `PHOENIX_GRPC_BIND` are unchanged.

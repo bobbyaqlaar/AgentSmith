@@ -97,11 +97,15 @@ credential as an `Authorization` header: for span and metric export, set
 cannot send a password in the address: it refuses the request, and session
 start says "cannot be opened as written". An address is also printed and
 logged in more places than a header.
+
 OTLP trace export over gRPC (port 4317) does not go through this auth sidecar.
-It is a separate ingestion path (write-only) with no authentication, published
-on `127.0.0.1` by default. Agents that export over gRPC from other machines need
-`PHOENIX_GRPC_BIND=0.0.0.0` in the `.env` beside `docker-compose.yml`; set it only on a network you
-trust, since anyone who reaches the port can write spans that shadow evals judge.
+It is for other OTLP senders: AgentSmith's own exporter has no gRPC path and
+uses the https rule above. Port 4317 has no TLS, so those senders' spans cross
+the network in clear. It is a separate ingestion path (write-only) with no
+authentication, published on `127.0.0.1` by default. Agents that export over
+gRPC from other machines need `PHOENIX_GRPC_BIND=0.0.0.0` in the `.env` beside
+`docker-compose.yml`; set it only on a network you trust, since anyone who
+reaches the port can write spans that shadow evals judge.
 
 Reload and verify:
 
