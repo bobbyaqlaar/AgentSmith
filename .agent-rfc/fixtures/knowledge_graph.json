@@ -11556,6 +11556,14 @@
       "pillar": null,
       "created_at": "2026-11-27T05:31:49Z",
       "id": "rfc:reviews/invariants-not-instances.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "A traceability graph, from requirement to operation, for AgentSmith and every tenant",
+      "source_file": ".agent-rfc/designs/traceability-graph.md",
+      "pillar": null,
+      "created_at": "2026-11-27T05:36:06Z",
+      "id": "rfc:designs/traceability-graph.md"
     }
   ],
   "edges": [
