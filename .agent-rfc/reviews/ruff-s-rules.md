@@ -229,16 +229,22 @@ Reproduced before fixing:  yes — each pass's new tests failed on the tree befo
 Mutation-checked:          yes — on the rebuilt head 7554f83 (--changed-since c2583ff, a scratch clone): 37 suites,
                           270 of 270 caught; before the rebuild (kg:a22f43273be2) the same 270 of 270 were caught, tree restored byte-for-byte; the sys.path fix mutated by hand per site
                           and with the reviewer's insert-if-absent variant
-Fixtures re-pinned:        .agent-rfc/fixtures/knowledge_graph.json and trace_graph.json, rebuilt on the rebuilt tree
-                          with agentsmith gate kg build (723 nodes before the rebuild); two curated mutations in scripts/mutation_check.py (Pass 1)
+Fixtures re-pinned:        .agent-rfc/fixtures/knowledge_graph.json and trace_graph.json. On main a528bcd (Pass 20):
+                          map_codebase.run_map(force=True) and scripts/trace_graph.py on each commit, then main's
+                          last_modified and created_at put back by hand on every node whose other content equals
+                          main's (the old head's where main lacks the node); no committed tool reproduces that
+                          step, and the freshness checks ignore both dates. On #117's head (Pass 15): agentsmith
+                          gate kg build (723 nodes before that rebuild). Two curated mutations in
+                          scripts/mutation_check.py (Pass 1)
 Performance measured:      n/a
 Security gates:            ruff S in the CI lint step (this change); bandit -ll unchanged in supply-chain.yml
 Compliance evidence:       n/a
 Manual-only levers:        noqa reasons read one by one against the call sites; composed refusal messages read for
                           truth (reviewer, Pass 13)
-KG query:                 kg:faba507ac690
-Scope at the rebuilds:     kg:61bc3f095dfa before the rebuild on main a528bcd (Pass 20); kg:76c7d1e0887f at the
-                          rebuild on #117's head (Pass 15); before it kg:a22f43273be2. Pass 20 is the latest.
+KG query:                 kg:d7320d789b58 (Pass 21's wording fixes: two records and the graphs)
+Scope at the rebuilds:     kg:faba507ac690, commit 3 rebuilt on main a528bcd (Pass 20); kg:61bc3f095dfa before
+                          that rebuild; kg:76c7d1e0887f at the rebuild on #117's head (Pass 15); before it
+                          kg:a22f43273be2. Pass 23 is the latest.
 Gates run locally:         on the head rebuilt on main a528bcd (Pass 20): ruff check . clean; full pytest 3548
                           passed, 22 skipped, the one failure a stale trace-graph fixture, rebuilt (its file then 8
                           passed); trace_graph.py --check and --check-kg-fresh pass on each of the three commits.
@@ -306,9 +312,29 @@ The author's pass over the rebuild on `main`, not a review finding. PR #117 merg
 The author's pass over the rebuild on `main` at `a528bcd` (burn-down step 10), not a review finding. #123 (Stage 2), #122 and #124 landed after `d2280a9`, and this branch conflicted with `main` in seven files. Its three commits were rebased onto `a528bcd`, through the hooks, each commit with the owner's yes. The old head is `fe40561`.
 
 - **Code.** #123's `listeners-on-loopback` replaced the `"0.0.0.0"` literals in `agentsmith/replay_webhook_server.py` and `examples/oil-price-agent/worker.py` with `_bind_host()` and `_health_host()`, which default to loopback. `main`'s code was kept, and this branch's two S104 waivers went with the literals they waived. The S rules then lint #123's code: one finding, S110 on the fail-open handler in the example's `_record_payloads` (`examples/oil-price-agent/workflows/activities.py`), waived with its reason in commit 1 (`shadow-evals-on-a-staging-run` Pass 6). #123's other changes to files this branch edits (`promote --source` in `agentsmith/cli.py` and `agentsmith/machine/ops.py`, `scripts/eval_judge.py`, the gRPC bind in `docker-compose.yml`) merged without conflict and touch none of this branch's hunks. No Python that `main` added since `d2280a9` opens a URL or sends a credential, so the https rule gains no caller.
-- **Records and docs.** `run-token-limits.md`: `main` added its own Pass 10 (#123's review fixes), so this branch's Pass 10 is Pass 11 there, with a note that `llm_gateway.py` and `token_limits.py` are unchanged on `main` since `d2280a9`. `docs/team-observability.md` › Configure each developer keeps this branch's TLS and header text, and `main`'s paragraph on the gRPC port's loopback default and `PHOENIX_GRPC_BIND` replaces the older "directly-exposed" sentence. `CHANGELOG.md` keeps both sides, this branch's two entries first.
+- **Records and docs.** `run-token-limits.md`: `main` added its own Pass 10 (#123's review fixes), so this branch's Pass 10 is Pass 11 there, with a note that `llm_gateway.py` and `token_limits.py` are unchanged on `main` since `d2280a9`. `docs/team-observability.md` › Configure each developer keeps this branch's TLS and header text, and `main`'s paragraph on the gRPC port's loopback default and `PHOENIX_GRPC_BIND` replaces the older "directly-exposed" sentence. `CHANGELOG.md` keeps both sides, this branch's three entries first (corrected in Pass 21; the review counted them).
 - **Graphs.** Regenerated on each commit rather than hand-merged. The knowledge graph keeps `main`'s timestamps on nodes this branch does not change. Commit 3's first trace graph was built while the record's conflict was still in the index (`resolves` 309, not 307), the same slip as Pass 19's. The full suite caught it, and it was rebuilt before anything was committed.
 - **Scopes.** Commit 1 moves from `kg:1507fc6a1766` to `kg:c50cba425394` (204 files to 208). It gains the example's `activities.py`, `resolve_hitl.py` and `trigger_workflow.py`, `scripts/calibrate_judge.py` and the shadow-evals record, and loses `agentsmith/test/test_replay_webhook_signature.py`. Commit 2 moves from `kg:76c7d1e0887f` to `kg:2e575ac11a5e` (159 to 162), gaining the same three example and script files. Commit 3 moves from `kg:61bc3f095dfa` to `kg:faba507ac690` (64 to 65), gaining `scripts/calibrate_judge.py`. No test file is gained.
 - **Evidence on the rebuilt head:** `ruff check .` (0.15.20) is clean. The full suite gave 3548 passed and 22 skipped, with the one failure above. The curated mutations were not re-run locally: the code differs from `fe40561` only in the three waiver comments above, and CI runs the shards.
 
 This rebuild changes code, though only comments, so an independent Opus 5.5 review of it is owed before the owner merges (`expect-re-review`).
+
+## Pass 21 — findings: 4
+
+An independent review of the rebuild on `main` at `a528bcd`, by a fresh Opus 5.5 agent, not the author. It was read-only and worked against `docs/review-levers.md` over `a528bcd..dbad40b`, compared with `d2280a9..fe40561` (the owner's local `review-pr120-rebuild.md`). Its report was read as data, and each finding was checked in the tree before fixing. It found 0 blockers, 0 majors, 0 minors and 4 nits. It confirmed all six KG query hashes, the gained and lost files, that the code equals a merge of `fe40561` onto `a528bcd` plus the recorded resolutions, that both fixtures are current on all three commits, that the graph deltas against `main` match the old head's, and that `ruff` is clean on each commit.
+
+1. **NIT: the CHANGELOG count.** Pass 20 said `CHANGELOG.md` keeps "this branch's two entries first"; there are three (`git diff a528bcd dbad40b -- CHANGELOG.md | grep -c '^+- '` gives 3). Fixed in Pass 20.
+2. **NIT: commits 1 and 2 cite Pass 20**, which exists only from commit 3 (`59c09e4`'s sign-off block, `13bfcd6`'s sign-off line and `run-token-limits.md` Pass 11). Not fixed: it means rewriting two pushed, CI-green commits, and the head is correct. Recorded here instead.
+3. **NIT: the gRPC paragraph in `docs/team-observability.md` › Configure each developer** ran on from the https paragraph and did not say that AgentSmith's own exporter has no gRPC path, so it read as a plaintext way around the rule. Fixed: its own paragraph, saying that port 4317 is for other OTLP senders, whose spans cross the network in clear (`listeners-on-loopback` Pass 6). No gRPC code exists in `agentsmith/`.
+4. **NIT: the final sign-off's `Fixtures re-pinned:` line** described only the earlier rebuild's `agentsmith gate kg build`. Fixed: it names this rebuild's method, `run_map(force=True)` and `trace_graph.py`, with `main`'s dates put back by hand on unchanged nodes, and says no committed tool reproduces that step.
+
+Not confirmed by the reviewer: Pass 20's full-suite count. Its own run was stopped unfinished. It notes that pytest collects 3570 tests where 3548 + 22 + 1 is 3571, and did not raise that as a finding. CI's Python jobs are green on `dbad40b`.
+
+## Pass 22 — findings: 0
+
+The author's check of Pass 21's fixes on the staged tree. Wording only, in this record, `listeners-on-loopback.md` and `docs/team-observability.md`; no code. The paragraph was re-read in its section, and `grep -rni grpc agentsmith/` outside the tests finds nothing. Both graphs were regenerated and are current, `ruff check .` is clean, the commit gate passes, and the scope below is this commit's.
+
+## Pass 23 — findings: 0
+
+The author's pass over a fixtures-only rebuild, not a review finding. #121 merged by rebase as `b05b6ee` and #118 as `9ada392`, both designs with graph nodes of their own, so this branch conflicted with `main` again, in the two graph fixtures only. Its four commits were rebased onto `9ada392` (old head `fb00fe1`). Commit 1's fixtures were regenerated; git merged commits 2–4's without conflict. On each commit `trace_graph.py --check` and `--check-kg-fresh` pass. Each commit's patch outside the fixtures is the same as its predecessor's, and each graph's diff against `main` is the same size as at `fb00fe1` against `a528bcd`. The four scopes are unchanged (`kg:c50cba425394`, `kg:2e575ac11a5e`, `kg:faba507ac690`, `kg:d7320d789b58`); `process_gate.py ci --base origin/main` passes over the four. No code changed, so Pass 21's review and Pass 20's evidence still describe it.
+
