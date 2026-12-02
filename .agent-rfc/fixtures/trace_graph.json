@@ -3773,6 +3773,10 @@
     [
      2,
      0
+    ],
+    [
+     3,
+     0
     ]
    ],
    "signoff": true
@@ -4439,6 +4443,10 @@
     [
      8,
      0
+    ],
+    [
+     8,
+     0
     ]
    ],
    "signoff": true
@@ -4469,6 +4477,10 @@
     ],
     [
      6,
+     0
+    ],
+    [
+     4,
      0
     ]
    ],
@@ -5217,6 +5229,26 @@
     ],
     [
      15,
+     0
+    ],
+    [
+     16,
+     5
+    ],
+    [
+     17,
+     0
+    ],
+    [
+     18,
+     0
+    ],
+    [
+     19,
+     0
+    ],
+    [
+     20,
      0
     ]
    ],
@@ -7177,9 +7209,9 @@
   {
    "id": "agentsmith/mcp_pin.py",
    "type": "file",
-   "loc": 318,
+   "loc": 333,
    "in_kg": true,
-   "symbols": 20
+   "symbols": 21
   },
   {
    "id": "agentsmith/metrics.py",
@@ -7464,9 +7496,9 @@
   {
    "id": "agentsmith/test/test_https_only_egress.py",
    "type": "test",
-   "loc": 434,
+   "loc": 456,
    "in_kg": true,
-   "symbols": 36
+   "symbols": 38
   },
   {
    "id": "agentsmith/test/test_idempotency_boundary.py",
@@ -9130,7 +9162,7 @@
   {
    "id": "scripts/_shared.py",
    "type": "file",
-   "loc": 801,
+   "loc": 807,
    "in_kg": true,
    "symbols": 34
   },
@@ -9683,9 +9715,9 @@
   {
    "id": "scripts/test/test_compliance_checks.py",
    "type": "test",
-   "loc": 826,
+   "loc": 855,
    "in_kg": true,
-   "symbols": 63
+   "symbols": 66
   },
   {
    "id": "scripts/test/test_compliance_port.py",
@@ -14263,6 +14295,12 @@
   {
    "from": "agentsmith/machine/state.py",
    "to": "agentsmith/cli.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
+   "from": "agentsmith/mcp_pin.py",
+   "to": "agentsmith/compliance.py",
    "type": "imports",
    "kind": "derived"
   },
@@ -21308,7 +21346,7 @@
    "review": 157
   },
   "edges": {
-   "imports:derived": 1251,
+   "imports:derived": 1252,
    "evidence:declared": 49,
    "exercises:derived": 488
   },
