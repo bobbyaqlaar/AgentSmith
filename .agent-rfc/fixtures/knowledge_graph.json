@@ -5664,7 +5664,7 @@
         "_self_test",
         "test_the_shards_ci_runs_are_the_ones_the_runner_deals",
         "test_only_a_pull_request_is_narrowed",
-        "test_the_required_check_fails_unless_every_shard_passed",
+        "test_each_shard_is_its_own_required_check_and_cannot_be_skipped",
         "history",
         "test_the_changed_files_come_from_git",
         "test_uncommitted_and_new_files_count_as_changed",
@@ -5678,7 +5678,7 @@
         "test_a_baseline_runs_every_test_even_after_a_failure",
         "git"
       ],
-      "last_modified": "2026-11-24T07:12:23Z",
+      "last_modified": "2026-12-02T22:08:51Z",
       "id": "scripts/test/test_mutation_check_scope.py"
     },
     {
@@ -6421,9 +6421,11 @@
       "symbols": [
         "test_the_gate_job_reports_under_the_required_name",
         "test_the_docs_name_the_same_required_check",
-        "test_the_job_name_is_not_generated_from_something_else"
+        "test_the_job_name_is_not_generated_from_something_else",
+        "test_each_shard_reports_under_a_required_name",
+        "test_the_docs_name_every_required_shard"
       ],
-      "last_modified": "2026-11-24T07:12:23Z",
+      "last_modified": "2026-12-02T22:08:51Z",
       "id": "scripts/test/test_required_check_name.py"
     },
     {
@@ -11716,6 +11718,22 @@
       ],
       "last_modified": "2026-12-03T12:14:46Z",
       "id": "agentsmith/test/test_framework_scripts_path.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Mutation shards required",
+      "source_file": ".agent-rfc/designs/mutation-shards-required.md",
+      "pillar": null,
+      "created_at": "2026-12-02T22:11:23Z",
+      "id": "rfc:designs/mutation-shards-required.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 mutation-shards-required",
+      "source_file": ".agent-rfc/reviews/mutation-shards-required.md",
+      "pillar": null,
+      "created_at": "2026-12-02T22:11:23Z",
+      "id": "rfc:reviews/mutation-shards-required.md"
     }
   ],
   "edges": [

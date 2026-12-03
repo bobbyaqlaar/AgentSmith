@@ -150,18 +150,31 @@ def test_only_a_pull_request_is_narrowed():
     assert 'if [ -n "$BASE" ]; then args+=(--changed-since "$BASE"); fi' in step["run"]
 
 
-def test_the_required_check_fails_unless_every_shard_passed():
-    """`main` requires "Python scripts/runtime/examples" by name, not the shard
-    jobs. It waits for them, runs even when one fails, and fails unless all
-    succeeded — a failed, cancelled or skipped shard is not a pass."""
-    job = _self_test()["jobs"]["python"]
-    assert job["name"] == "Python scripts/runtime/examples"
-    assert "mutations" in ([job["needs"]] if isinstance(job["needs"], str) else job["needs"])
-    assert job["if"] == "${{ !cancelled() }}"
-    [verdict] = [s for s in job["steps"] if "needs.mutations.result" in str(s.get("env", ""))]
-    assert verdict["if"] == "${{ !cancelled() }}"
-    assert '[ "$RESULT" = "success" ]' in verdict["run"]
-    assert not any("mutation_check.py" in s.get("run", "") for s in job["steps"])
+def test_each_shard_is_its_own_required_check_and_cannot_be_skipped():
+    """`main` requires each "Curated mutations (shard N/4)" by name, beside "Python
+    scripts/runtime/examples", which no longer waits for them (owner, 2026-11-27;
+    .agent-rfc/designs/mutation-shards-required.md). GitHub counts a skipped job as a
+    passing required check, so no job behind a required context carries a condition, waits on
+    another job, or has its failure forgiven; every job in this workflow is behind one. The
+    shard's step must also end in `mutation_check.py`'s own exit status (PR125-R2, R3)."""
+    jobs = _self_test()["jobs"]
+    for name, job in jobs.items():
+        assert "if" not in job, f"job {name!r}: a skipped job reads as a passed required check"
+        assert "needs" not in job, f"job {name!r}: a job that waits on a failed job is skipped, which reads as a pass"
+        assert "continue-on-error" not in job, f"job {name!r}: a job whose failure is forgiven reports green"
+    shards = jobs["mutations"]
+    [step] = [s for s in shards["steps"] if "mutation_check.py" in s.get("run", "")]
+    assert "if" not in step and "continue-on-error" not in step and "shell" not in step, \
+        "the shard's check would report green without its mutations having run, or having passed"
+    assert "defaults" not in shards and "defaults" not in _self_test(), "the step must run under the default `bash -e`"
+    run = step["run"].strip()
+    assert run.endswith('python3 scripts/mutation_check.py "${args[@]}"'), \
+        "the shard's step must end with mutation_check.py, so its exit status is the step's"
+    assert "||" not in run and "set +e" not in run, "a forgiven mutation run would report green"
+    python = jobs["python"]
+    assert python["name"] == "Python scripts/runtime/examples"
+    assert not any("needs.mutations" in str(s) for s in python["steps"])
+    assert not any("mutation_check.py" in s.get("run", "") for s in python["steps"])
 
 
 @pytest.fixture()

@@ -834,15 +834,22 @@ see Provisioning, above.
 
 ## Limits, stated
 
-- **Nothing reaches `main` except through a pull request that passed all seven
+- **Nothing reaches `main` except through a pull request that passed all eleven
   checks — the owner included.** Every Self-Test job is a required check (the
   names must match exactly — GitHub matches a required check by that string):
   `Process gates (design + review)` since 2026-09-29, the other six since
-  2026-09-30. `enforce_admins` has been on since 2026-10-01, so the admin bypass
-  is gone, and with it every direct push to `main`: a required check cannot have
-  passed on a commit the push itself creates. `allow_force_pushes` and
+  2026-09-30, and each curated-mutation shard by its own name since 2026-12-03 —
+  `Curated mutations (shard 1/4)`, `Curated mutations (shard 2/4)`,
+  `Curated mutations (shard 3/4)` and `Curated mutations (shard 4/4)` — because
+  `Python scripts/runtime/examples` no longer waits for them
+  (`.agent-rfc/designs/mutation-shards-required.md`).
+  `scripts/test/test_required_check_name.py` holds the workflow's shard names to
+  the ones given here. `enforce_admins` has been on since 2026-10-01, so the admin
+  bypass is gone, and with it every direct push to `main`: a required check cannot
+  have passed on a commit the push itself creates. `allow_force_pushes` and
   `allow_deletions` are off, and `enforce_admins` applies to them as well. That
-  is the setting as the protection API reports it; a refused direct push has not
+  is the setting as the protection API reported it, all eleven names included,
+  when read back on 2026-12-03; a refused direct push has not
   been demonstrated here, because the attempt was declined by an agent session's
   own permission check.
 

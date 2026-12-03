@@ -20,9 +20,10 @@ jobs:
   # Design before code, review before merge — checked on every pushed commit
   # (docs/process-gates.md). The local commit-msg hook runs the same function,
   # but only in a clone that armed it; this is the check no clone can skip.
-  # Required on `main` (2026-09-29), with the other six jobs (2026-09-30), and
-  # enforced on admins too since 2026-10-01: nothing reaches `main` except
-  # through a pull request whose head passed all seven — the owner included
+  # Required on `main` (2026-09-29), with the other six jobs (2026-09-30) and
+  # the four mutation shards (2026-12-03, .agent-rfc/designs/mutation-shards-required.md),
+  # and enforced on admins too since 2026-10-01: nothing reaches `main` except
+  # through a pull request whose head passed all eleven — the owner included
   # (docs/process-gates.md › Limits, stated).
   process-gates:
     name: "Process gates (design + review)"
@@ -57,6 +58,9 @@ jobs:
 
   # The curated mutations, dealt across four runners. Each shard edits files in
   # place on its own checkout, so they never meet (.agent-rfc/designs/mutation-ci-fast.md).
+  # Each shard is a required check by its name. The job carries no `if:` and no
+  # `needs:`, because GitHub counts a skipped job as a passing required check
+  # (.agent-rfc/designs/mutation-shards-required.md).
   mutations:
     name: "Curated mutations (shard ${{ matrix.shard }}/4)"
     runs-on: ubuntu-latest
@@ -95,11 +99,8 @@ jobs:
   python:
     name: "Python scripts/runtime/examples"
     runs-on: ubuntu-latest
-    # `main` requires this check by name, not the shards: it waits for them,
-    # runs whatever they concluded, and its last step fails unless every shard
-    # succeeded — so a failed, cancelled or skipped shard fails it.
-    needs: mutations
-    if: ${{ !cancelled() }}
+    # It does not wait for the mutation shards, which are required checks of
+    # their own: its green says its own gates passed, nothing about the shards.
     steps:
       - uses: actions/checkout@v4
         with:
@@ -203,20 +204,6 @@ jobs:
         run: |
           pip install pytest pyyaml
           PYTHONPATH=scripts:. pytest scripts/test/test_delivery_model.py scripts/test/test_fairness_evals.py agentsmith/test/test_input_guardrail.py -q
-      - name: "Every curated-mutation shard passed"
-        # agentsmith:gate
-        # Locally it has no shards to read, and is skipped by name; the
-        # mutation step above it runs there instead.
-        if: ${{ !cancelled() }}
-        env:
-          RESULT: ${{ needs.mutations.result }}
-        run: |
-          if [ "$RESULT" = "success" ]; then
-            echo "✅ every curated-mutation shard passed"
-          else
-            echo "::error::the curated mutations concluded '$RESULT' — open the failing 'Curated mutations' shard"
-            exit 1
-          fi
 
   python-behaviour:
     name: "Python runtime behaviour tests (Postgres-backed)"

@@ -44,9 +44,8 @@ to move the rest to 4.2.0.
    shipped: design only; its build is not in 4.1.0. Only the graph fixtures conflict.
 
 **Then, in the owner's order (2026-11-29):**
-1. The owner adds the four `Curated mutations (shard N/4)` checks to branch protection. Then comes the CI change that
-   stops the Python job waiting for the mutation shards (built, and independently reviewed with two findings waiting
-   on the owner; not yet committed or opened).
+1. Done 2026-12-03: the owner added the four `Curated mutations (shard N/4)` checks to branch protection. The CI change
+   that stops the Python job waiting for the mutation shards follows them (`mutation-shards-required`).
 2. The Dependabot patch and minor bumps that are green.
 3. Counsel's licence and IP text, if it has arrived. It does not hold the cut.
 4. The release PR: the version, the `CHANGELOG.md` section, the manual's paragraph on the portal sign-in lockout

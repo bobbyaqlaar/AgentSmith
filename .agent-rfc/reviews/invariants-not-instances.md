@@ -459,6 +459,10 @@ only the totals and this review's list of passes differ. The KG query is still `
 impact --staged`). This record gains this pass, and its sign-off's `Fixtures re-pinned:` line names the new base.
 Nothing in the design needs a change.
 
+## Pass 29 — findings: 0
+
+The author of `.agent-rfc/designs/mutation-shards-required.md` (reviewed in `.agent-rfc/reviews/mutation-shards-required.md`)'s check of this design against that change, which edits `.github/workflows/self-test.yml`, `scripts/test/test_mutation_check_scope.py` and `scripts/test/test_required_check_name.py`, all in this design's scope. Design only here, so the text was read for what it says of the shards. I5 and Invariant 5's Enforcement say a required curated-mutations check runs one mutant per entry: that holds, and more directly, since each shard is now required by its own name (`Curated mutations (shard N/4)`) rather than through `Python scripts/runtime/examples`. I3's `--check-kg` step stays in that job, which is still required. Invariant 4's shard selection (`--changed-since`) is unchanged. No text here says the Python job waits for the shards.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one transition function for hook, CI and sweep; one approval matcher (`_bound`, `_cited`); one test-id resolver (`test_id_resolves`, B2); one pytest-command predicate.

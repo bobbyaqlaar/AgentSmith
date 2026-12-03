@@ -30,6 +30,10 @@ Against `docs/review-levers.md`, by hand mutants (seven).
 - Siblings: `github.event_name` and `github.event.action` stay trusted (tested); an object cannot be guarded, since
   `_guarded` accepts only a four-part authored field.
 
+## Pass 3 — findings: 0
+
+Re-read `.github/workflows/self-test.yml` after `.agent-rfc/designs/mutation-shards-required.md` (reviewed in `.agent-rfc/reviews/mutation-shards-required.md`), which reaches this record through this design's scope. The change edits comments, removes `needs: mutations`, the job `if:` and the verdict step from `Python scripts/runtime/examples`, and touches nothing in `python-behaviour`. That job still sets `COMPLIANCE_TEST_DSN` and `AGENTSMITH_REQUIRE_DB=1`, and the mutation shards still set neither. Nothing new.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — the job's existing Postgres serves both test sets; one pattern for objects.
