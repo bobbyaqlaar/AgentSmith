@@ -68,6 +68,10 @@ CI on #117 (Self-Test, "Python scripts/runtime/examples").
 - `python3 scripts/verify_system.py --check-kg` on a clean checkout of the branch: passes after the rebuild, and leaves
   the tree clean.
 
+## Pass 5 — findings: 0
+
+Re-read `.github/workflows/self-test.yml` after `.agent-rfc/designs/mutation-shards-required.md` (reviewed in `.agent-rfc/reviews/mutation-shards-required.md`), which reaches this record through this design's scope. This design's part of the workflow is the `provider-evidence` step in `python-behaviour` (P2-R22); the change does not touch that job. It removes the Python job's wait on the mutation shards, which P2-R22 does not depend on. Nothing new.
+
 ## Sign-off (after CI)
 
 Group 1 · DRY & shared code — [x] checked — no code change.

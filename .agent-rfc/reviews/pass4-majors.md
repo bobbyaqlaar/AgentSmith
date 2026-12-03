@@ -81,3 +81,7 @@ A review by the author of the ruff-s-rules change (PR #120, branch `feat/ruff-s-
 - `scripts/process_gate.py` `_range_starts`: its `git cat-file -e` now passes `--end-of-options` before the base, like `_range_commits` beside it (CWE-88, Ruff S603/S607 with a reason). For a base that names a commit nothing changes; a base spelled like an option fails either way (exit 128/129, checked by the reviewer with git 2.49), so the range rule's answer is the same for every input. The merge-base call after it is reached only once the base resolved as a commit.
 - Elsewhere in this design's scope the branch adds comment-only `# noqa` reasons (`map_codebase.py`, `verify_system.py`) and edits tests that pin other designs; none changes the range rule, the `success()` reading or the graph build.
 - `scripts/test/test_process_gate.py`: 116 passed on the branch's head.
+
+## Pass 8 — findings: 0
+
+Re-read `scripts/test/test_mutation_check_scope.py` and `scripts/test/test_required_check_name.py` after `.agent-rfc/designs/mutation-shards-required.md` (reviewed in `.agent-rfc/reviews/mutation-shards-required.md`), which reaches this record through this design's `scripts/test/**` scope. One test is replaced, two are added. The replaced test pinned the verdict step the change removes; it belonged to `mutation-ci-fast` and none of this design's tests is touched. Pass 7 above was renumbered from 4 on `main` by #126, with its two citations; this change, rebuilt on `bfca71c`, leaves that numbering as it found it.

@@ -156,7 +156,6 @@ CI stays the authority.
 | A tenant on the last release upgrades to this commit | `.github/workflows/self-test.yml` · Python scripts/runtime/examples | `bash scripts/check_tenant_upgrade.sh` | yes |
 | Delivery evidence pack script | `.github/workflows/self-test.yml` · Python scripts/runtime/examples | `python3 scripts/delivery_evidence.py` | yes |
 | Unit tests — delivery model + fairness + input guardrail | `.github/workflows/self-test.yml` · Python scripts/runtime/examples | (script) | yes |
-| Every curated-mutation shard passed | `.github/workflows/self-test.yml` · Python scripts/runtime/examples | (script) | yes |
 | pytest (agentsmith/test/) | `.github/workflows/self-test.yml` · Python runtime behaviour tests (Postgres-backed) | `pytest agentsmith/test/ -v` | needs services |
 | pytest (scripts/test/ — shadow eval sampling) | `.github/workflows/self-test.yml` · Python runtime behaviour tests (Postgres-backed) | `pytest scripts/test/ -v` | needs services |
 | verify_system.py --check-idempotency | `.github/workflows/self-test.yml` · Python runtime behaviour tests (Postgres-backed) | `python3 scripts/verify_system.py --check-idempotency` | needs services |

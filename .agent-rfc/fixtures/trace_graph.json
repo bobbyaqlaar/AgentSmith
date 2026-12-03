@@ -1233,6 +1233,23 @@
    "scope_unmatched": []
   },
   {
+   "id": ".agent-rfc/designs/mutation-shards-required.md",
+   "type": "design",
+   "status": "active",
+   "scope": [
+    ".github/workflows/self-test.yml",
+    "scripts/test/test_mutation_check_scope.py",
+    "scripts/test/test_required_check_name.py",
+    "docs/process-gates.md",
+    "docs/validation-checklist.md",
+    "docs/PRODUCT_BACKLOG.md",
+    "CHANGELOG.md",
+    ".agent-rfc/fixtures/knowledge_graph.json",
+    ".agent-rfc/fixtures/trace_graph.json"
+   ],
+   "scope_unmatched": []
+  },
+  {
    "id": ".agent-rfc/designs/name-no-private-tenant.md",
    "type": "design",
    "status": "done",
@@ -3027,6 +3044,10 @@
     [
      2,
      0
+    ],
+    [
+     3,
+     0
     ]
    ],
    "signoff": true
@@ -3964,6 +3985,10 @@
     [
      28,
      0
+    ],
+    [
+     29,
+     0
     ]
    ],
    "signoff": true
@@ -4314,6 +4339,41 @@
    "signoff": true
   },
   {
+   "id": ".agent-rfc/reviews/mutation-shards-required.md",
+   "type": "review",
+   "passes": [
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     5
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     6,
+     6
+    ],
+    [
+     7,
+     0
+    ]
+   ],
+   "signoff": true
+  },
+  {
    "id": ".agent-rfc/reviews/name-no-private-tenant.md",
    "type": "review",
    "passes": [
@@ -4485,6 +4545,10 @@
     ],
     [
      7,
+     0
+    ],
+    [
+     8,
      0
     ]
    ],
@@ -5167,6 +5231,10 @@
     [
      4,
      0
+    ],
+    [
+     5,
+     0
     ]
    ],
    "signoff": true
@@ -5265,6 +5333,10 @@
     ],
     [
      23,
+     0
+    ],
+    [
+     24,
      0
     ]
    ],
@@ -10095,7 +10167,7 @@
   {
    "id": "scripts/test/test_mutation_check_scope.py",
    "type": "test",
-   "loc": 293,
+   "loc": 306,
    "in_kg": true,
    "symbols": 30
   },
@@ -10200,9 +10272,9 @@
   {
    "id": "scripts/test/test_required_check_name.py",
    "type": "test",
-   "loc": 57,
+   "loc": 83,
    "in_kg": true,
-   "symbols": 3
+   "symbols": 5
   },
   {
    "id": "scripts/test/test_retired_judge_fails_loudly.py",
@@ -10868,7 +10940,7 @@
    "to": ".agent-rfc/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 310
+   "resolves": 312
   },
   {
    "from": "REQ-B7",
@@ -21358,8 +21430,8 @@
    "file": 297,
    "test": 231,
    "requirement": 65,
-   "design": 147,
-   "review": 157
+   "design": 148,
+   "review": 158
   },
   "edges": {
    "imports:derived": 1252,
@@ -21404,7 +21476,7 @@
    },
    "REQ-B6": {
     "title": "Explainability",
-    "evidence_files": 310,
+    "evidence_files": 312,
     "designs": null,
     "code_files": 0,
     "tests": 0
