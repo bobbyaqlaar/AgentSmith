@@ -15,14 +15,6 @@ Against `docs/review-levers.md`.
 - Template wiring, sync workflow, scratch-tenant, vendoring, environment-variable, gate-table and design-document suites: 252 passed, plus the three above in CI's order; ruff clean.
 - The manual's new section and the README say exactly what is enforced where, and do not claim edit-time enforcement for the four agents whose hooks are unconfirmed (gap 11, owner's decision).
 
-## Pass 7 — findings: 0
-
-`scripts/test/test_documented_env_vars_exist.py` gains `OLLAMA_NO_CLOUD` in `ALLOWED`, beside this design's
-`PIP_INDEX_URL` and for the same reason: the manual's Stage 2 section names it as how to start Ollama's server with
-cloud off, and Ollama reads it, not AgentSmith. Checked against `docs/review-levers.md` (`guards-must-be-able-to-fail`,
-`declared-vs-enforced`): the entry carries its reason; `test_allowlist_entries_are_still_orphans` still holds it to
-being read by nothing here, so if AgentSmith ever reads it the allowlist must shrink; both tests in the file pass.
-
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one expression in every job, held by one test.
@@ -100,3 +92,13 @@ Gates run: the full suites; ruff; the process gate against the commit.
 Levers reviewed: `docs-match-behaviour`.
 
 KG query: kg:a456cebfee82
+
+## Pass 7 — findings: 0
+
+*Moved here on 2026-12-03 from before the first sign-off, where it was written (`854accd`), so the passes read 1..7 in order, as the gate requires.*
+
+`scripts/test/test_documented_env_vars_exist.py` gains `OLLAMA_NO_CLOUD` in `ALLOWED`, beside this design's
+`PIP_INDEX_URL` and for the same reason: the manual's Stage 2 section names it as how to start Ollama's server with
+cloud off, and Ollama reads it, not AgentSmith. Checked against `docs/review-levers.md` (`guards-must-be-able-to-fail`,
+`declared-vs-enforced`): the entry carries its reason; `test_allowlist_entries_are_still_orphans` still holds it to
+being read by nothing here, so if AgentSmith ever reads it the allowlist must shrink; both tests in the file pass.
