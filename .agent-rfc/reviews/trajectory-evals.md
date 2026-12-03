@@ -46,7 +46,9 @@ Levers reviewed: `failure-is-not-a-result`, `test-that-cannot-fail`, `implemente
 
 KG query: kg:5e20ddfa6eb0
 
-## Pass 4 — findings: 0
+## Pass 5 — findings: 0
+
+*Renumbered on 2026-12-03 from Pass 4: PR #123's pass reached `main` first with the same number, and git merged both without a conflict. The gate reads passes as 1..N in order.*
 
 A review by the author of the ruff-s-rules change (branch `feat/ruff-s-rules`), not an independent pass. It covers only that branch's edits to files in this design's scope, against `docs/review-levers.md`. This design shipped earlier; its own work is unchanged. Files: `agentsmith/cli.py`.
 

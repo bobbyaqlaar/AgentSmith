@@ -72,7 +72,9 @@ Levers reviewed: `guards-must-be-able-to-fail`, `consistent-auth-gates`, `single
 
 KG query: kg:b8904c0445a1
 
-## Pass 4 — findings: 0
+## Pass 7 — findings: 0
+
+*Renumbered on 2026-12-03 from Pass 4: PR #123's pass reached `main` first with the same number, and git merged both without a conflict. The gate reads passes as 1..N in order.*
 
 A review by the author of the ruff-s-rules change (PR #120, branch `feat/ruff-s-rules`, rebuilt on #117's head `c2583ff`), not an independent pass. The independent review of that rebuild (finding 3) noted that it changes code this design owns and that this record did not say so. It covers only that branch's edits to files in this design's scope, against `docs/review-levers.md`.
 
