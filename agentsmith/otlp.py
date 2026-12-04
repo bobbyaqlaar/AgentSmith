@@ -155,7 +155,7 @@ def _exporter(signal: str, module: str, attr: str, env) -> Any:
         logger.warning(
             "%s is configured but opentelemetry-exporter-otlp-proto-http is not "
             "installed — %s will not be exported. pip install "
-            "'opentelemetry-exporter-otlp-proto-http>=1.20,<2.0'",
+            "'opentelemetry-exporter-otlp-proto-http>=1.45.2,<2.0'",
             compliance.display_url(endpoint),
             signal,
         )

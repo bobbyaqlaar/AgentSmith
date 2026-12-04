@@ -226,6 +226,7 @@ Slack and Teams notices and Ops reports stay inside the declared boundary, and a
 - **`cryptography` 43 to 50**, and fixed releases of aiohttp, certifi, multidict, yarl, pyasn1, pyjwt, urllib3 and the OpenTelemetry set.
 - **LangGraph and LangChain moved out of `requirements.lock`** into `requirements-pipeline.lock`, and to 1.x. Only `scripts/multi_agent_system.py` uses them; install that lock to run it. `pydantic` is now a direct dependency.
 - Phoenix runs with its web analytics off in `docker-compose.yml`. New workflow `.github/workflows/supply-chain.yml`; signed provenance on releases.
+- **Six Dependabot patch and minor bumps**, applied on current `main` in one gated change (they superseded #96, #97, #98, #99, #102 and #105): the portal's `openid-client` 6.8.9 (with `jose` 6.2.19 and `oauth4webapi` 3.8.9) and `autoprefixer` 10.6.2; `mutmut` 3.8.1 and a `types-PyYAML` floor of 6.0.12.20261103 in `requirements-lint.txt`; and an `opentelemetry-sdk` and `opentelemetry-exporter-otlp-proto-http` floor of 1.45.2 in `requirements.txt` and `scripts/requirements-gate.txt`, the version `requirements.lock` already installs. **What a tenant will notice:** a CI setup that installs `requirements-gate.txt` now resolves OpenTelemetry 1.45.2 or later. The install hint `agentsmith/otlp.py` logs when the exporter is missing names the same floor, and a test now holds the three copies of that range together.
 
 ### Changed — the security claims say what the code does
 

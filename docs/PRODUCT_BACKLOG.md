@@ -46,7 +46,10 @@ to move the rest to 4.2.0.
 **Then, in the owner's order (2026-11-29):**
 1. Done 2026-12-03: the owner added the four `Curated mutations (shard N/4)` checks to branch protection. The CI change
    that stops the Python job waiting for the mutation shards follows them (`mutation-shards-required`).
-2. The Dependabot patch and minor bumps that are green.
+2. The Dependabot patch and minor bumps. None was green: each failed the process gate (Dependabot commits carry
+   no `Design:`/`Review:` trailers) on a run from 9 Nov. The owner chose on 2026-12-05 to apply all six (#96, #97,
+   #98, #99, #102, #105) in one gated PR on current `main` (`dependabot-patch-minor-4-1-0`), and close them as
+   superseded once it merges. The majors (#92–#95, #100, #101, #103, #104, #106) wait until after the cut.
 3. Counsel's licence and IP text, if it has arrived. It does not hold the cut.
 4. The release PR: the version, the `CHANGELOG.md` section, the manual's paragraph on the portal sign-in lockout
    (P4-R7, from the fourth review), a dated map at the top of the README, and `release.yml`. Then

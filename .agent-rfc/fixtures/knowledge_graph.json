@@ -1542,7 +1542,7 @@
         "metric_exporter",
         "_exporter"
       ],
-      "last_modified": "2026-12-03T12:14:46Z",
+      "last_modified": "2026-12-04T21:45:46Z",
       "id": "agentsmith/otlp.py"
     },
     {
@@ -11734,6 +11734,33 @@
       "pillar": null,
       "created_at": "2026-12-02T22:11:23Z",
       "id": "rfc:reviews/mutation-shards-required.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_ranges",
+        "test_gate_requirements_repeat_the_root_ranges",
+        "test_otlp_install_hint_names_the_root_range"
+      ],
+      "last_modified": "2026-12-04T21:45:39Z",
+      "id": "scripts/test/test_requirement_ranges.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "The six Dependabot patch and minor bumps, on current main, before 4.1.0",
+      "source_file": ".agent-rfc/designs/dependabot-patch-minor-4-1-0.md",
+      "pillar": null,
+      "created_at": "2026-12-04T21:46:42Z",
+      "id": "rfc:designs/dependabot-patch-minor-4-1-0.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review: dependabot-patch-minor-4-1-0",
+      "source_file": ".agent-rfc/reviews/dependabot-patch-minor-4-1-0.md",
+      "pillar": null,
+      "created_at": "2026-12-04T21:49:35Z",
+      "id": "rfc:reviews/dependabot-patch-minor-4-1-0.md"
     }
   ],
   "edges": [
