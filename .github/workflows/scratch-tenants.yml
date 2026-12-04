@@ -109,12 +109,12 @@ jobs:
           fi
 
       - name: Checkout AgentSmith
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: agentsmith
 
       - name: Checkout ${{ matrix.repo }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ matrix.repo }}
           token: ${{ secrets.SCRATCH_TENANTS_TOKEN }}
@@ -236,12 +236,12 @@ jobs:
           fi
 
       - name: Checkout AgentSmith
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: agentsmith
 
       - name: Checkout the adopted scratch repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.REPO }}
           token: ${{ secrets.SCRATCH_TENANTS_TOKEN }}
