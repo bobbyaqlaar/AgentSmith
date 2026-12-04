@@ -120,7 +120,7 @@ An independent read-only Opus 5.5 review of the pull request is owed before the 
 
 Group 1 · DRY & shared code           [x] checked — the four names are rendered from the workflow's template and matrix, and the doc's copy is pinned by a test that parses the workflow.
 Group 2 · Quality / safety            [x] checked — each shard blocks by its own name; the job cannot be skipped or forgiven without a test failing.
-Group 3 · Architecture / hygiene      [x] checked — docs, workflow header, backlog, changelog and the generated table change together. That GitHub's setting names the four is read by hand: a declared gap in P13.
+Group 3 · Architecture / hygiene      [x] checked — docs, workflow header, backlog, changelog and the generated table change together. That GitHub's setting names the four is read by hand: a declared gap in P13, backlog `BP-1`.
 Group 4 · Process                     [x] checked — design first; the gates below run on the staged tree, with mypy and the release install the stated exceptions; the four names were required before this is committed.
 Group 5 · Intuitive UI                [x] n/a — no screen.
 Group 6 · Signal integrity            [x] checked — a skipped shard would read as a pass, so the test forbids it; the Python job's green no longer speaks for the shards, and the docs say so.
@@ -174,4 +174,16 @@ The author's check of Pass 6's fixes on the rebuilt tree.
 - **Tests.** `test_mutation_check_scope.py` and `test_required_check_name.py` pass, and `ruff check` is clean on the test.
 - **Unchanged.** Only the test changed: the workflow, docs and other records are as in Pass 5. R4 and R5 stay open, as Pass 6 says.
 
-KG query: kg:8ebca0ffbac4
+
+## Pass 8 — findings: 0
+
+The author's check of the fixes for Pass 6's R4 and R5, the two it left open, on top of `0d0038c` (the pushed rebuild).
+
+- **R4.** `docs/PRODUCT_BACKLOG.md` › Later has a new row, `BP-1`: nothing re-reads that `main` requires its checks. It gives the two shapes, which are for the owner to choose. P13 and Group 3 of the sign-off cite it.
+- **R5.** `test_each_shard_reports_under_a_required_name` now requires the matrix to have one key, `shard`. **Mutants: 3 of 3 caught**, each applied alone and the workflow restored after: `exclude: [{shard: 4}]`, `include: [{shard: 5}]` and a second matrix axis. On the reviewed tree the first two survived.
+- **Tests.** `test_required_check_name.py` and `test_mutation_check_scope.py` pass, and `ruff check` is clean.
+- **Scope.** This commit's scope is `kg:e260d53c7533`, read from `agentsmith gate kg impact --staged`. The rebuild `0d0038c` carried `kg:8ebca0ffbac4` (Passes 5 and 7).
+
+All six findings of Pass 6 are now closed.
+
+KG query: kg:e260d53c7533

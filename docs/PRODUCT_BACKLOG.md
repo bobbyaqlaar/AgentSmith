@@ -567,6 +567,17 @@ inferred, and a matrix, defect trace and graph view in the portal. Phase 0, repo
 (`scripts/trace_graph.py`); four more phases, each its own design once the owner approves.
 Trigger: the owner's decisions D1–D7 in that design.
 
+### `BP-1` Nothing re-reads that `main` requires its checks (2026-12-04)
+
+`main`'s branch protection names the eleven contexts Self-Test must report, four of them the mutation shards
+(`.agent-rfc/designs/mutation-shards-required.md`, P13). A person read that setting back on 2026-12-03; nothing reads
+it again. The workflow's names are pinned by `scripts/test/test_required_check_name.py`, but if a name is dropped from
+the setting, CI does not notice, and a red check of that name no longer blocks a merge. Before #125 the Python job
+also enforced "every shard passed" inside the file; now the setting alone does. Two shapes, the owner's choice: a
+scheduled job with an `Administration: read` token that compares the protection's contexts with the rendered job
+names, with a missing token reported as a named skip; or a line in the release checklist to read the setting back.
+Trigger: the owner's choice of shape.
+
 ### Compliance gap status boards (pointers, not copies)
 
 Live status for the two compliance tracks is maintained in one place each — do

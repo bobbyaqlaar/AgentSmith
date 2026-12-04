@@ -70,6 +70,10 @@ def test_each_shard_reports_under_a_required_name():
     template = job["name"]
     assert template.count("${{ matrix.shard }}") == 1, \
         f"the shard job's name {template!r} is not built from the shard number alone"
+    assert set(job["strategy"]["matrix"]) == {"shard"}, (
+        "an `include:` or `exclude:` changes which shards run, and this render would not see it: an excluded "
+        "shard's required check never arrives (PR125-R5)"
+    )
     reported = [template.replace("${{ matrix.shard }}", str(n)) for n in job["strategy"]["matrix"]["shard"]]
     assert reported == REQUIRED_SHARD_CHECKS, (
         f"the shards report as {reported}; branch protection on main requires {REQUIRED_SHARD_CHECKS}, "
