@@ -160,7 +160,7 @@ restricts offering it as a hosted or managed service) and PostgreSQL (PostgreSQL
 | any-promise | 1.3.0 | MIT |
 | anymatch | 3.1.3 | ISC |
 | arg | 5.0.2 | MIT |
-| autoprefixer | 10.5.0 | MIT |
+| autoprefixer | 10.6.2 | MIT |
 | baseline-browser-mapping | 2.11.35 | Apache-2.0 |
 | binary-extensions | 2.3.0 | MIT |
 | braces | 3.0.3 | MIT |
@@ -210,7 +210,7 @@ restricts offering it as a hosted or managed service) and PostgreSQL (PostgreSQL
 | is-glob | 4.0.3 | MIT |
 | is-number | 7.0.0 | MIT |
 | jiti | 1.21.7 | MIT |
-| jose | 6.2.3 | MIT |
+| jose | 6.2.19 | MIT |
 | js-tokens | 4.0.0 | MIT |
 | lilconfig | 3.1.3 | MIT |
 | lines-and-columns | 1.2.4 | MIT |
@@ -223,10 +223,10 @@ restricts offering it as a hosted or managed service) and PostgreSQL (PostgreSQL
 | next | 16.4.5 | MIT |
 | node-releases | 2.0.63 | MIT |
 | normalize-path | 3.0.0 | MIT |
-| oauth4webapi | 3.8.6 | MIT |
+| oauth4webapi | 3.8.9 | MIT |
 | object-assign | 4.1.1 | MIT |
 | object-hash | 3.0.0 | MIT |
-| openid-client | 6.8.4 | MIT |
+| openid-client | 6.8.9 | MIT |
 | path-parse | 1.0.7 | MIT |
 | pg | 8.22.0 | MIT |
 | pg-cloudflare | 1.4.0 | MIT |

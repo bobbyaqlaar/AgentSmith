@@ -406,6 +406,26 @@
    "scope_unmatched": []
   },
   {
+   "id": ".agent-rfc/designs/dependabot-patch-minor-4-1-0.md",
+   "type": "design",
+   "status": "active",
+   "scope": [
+    "requirements.txt",
+    "requirements-lint.txt",
+    "scripts/requirements-gate.txt",
+    "requirements.lock",
+    "requirements-pipeline.lock",
+    "portal/package.json",
+    "portal/package-lock.json",
+    "agentsmith/otlp.py",
+    "scripts/test/test_requirement_ranges.py",
+    "THIRD_PARTY_LICENSES.md",
+    "CHANGELOG.md",
+    "docs/PRODUCT_BACKLOG.md"
+   ],
+   "scope_unmatched": []
+  },
+  {
    "id": ".agent-rfc/designs/design-tree-drift-is-a-pytest-test.md",
    "type": "design",
    "status": "done",
@@ -3088,6 +3108,21 @@
    "passes": [
     [
      1,
+     0
+    ]
+   ],
+   "signoff": true
+  },
+  {
+   "id": ".agent-rfc/reviews/dependabot-patch-minor-4-1-0.md",
+   "type": "review",
+   "passes": [
+    [
+     1,
+     4
+    ],
+    [
+     2,
      0
     ]
    ],
@@ -10281,6 +10316,13 @@
    "symbols": 5
   },
   {
+   "id": "scripts/test/test_requirement_ranges.py",
+   "type": "test",
+   "loc": 40,
+   "in_kg": true,
+   "symbols": 3
+  },
+  {
    "id": "scripts/test/test_retired_judge_fails_loudly.py",
    "type": "test",
    "loc": 115,
@@ -10944,7 +10986,7 @@
    "to": ".agent-rfc/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 312
+   "resolves": 314
   },
   {
    "from": "REQ-B7",
@@ -21432,10 +21474,10 @@
  "summary": {
   "counts": {
    "file": 297,
-   "test": 231,
+   "test": 232,
    "requirement": 65,
-   "design": 148,
-   "review": 158
+   "design": 149,
+   "review": 159
   },
   "edges": {
    "imports:derived": 1252,
@@ -21480,7 +21522,7 @@
    },
    "REQ-B6": {
     "title": "Explainability",
-    "evidence_files": 312,
+    "evidence_files": 314,
     "designs": null,
     "code_files": 0,
     "tests": 0
