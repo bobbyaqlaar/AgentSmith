@@ -4369,6 +4369,10 @@
     [
      7,
      0
+    ],
+    [
+     8,
+     0
     ]
    ],
    "signoff": true
@@ -10272,7 +10276,7 @@
   {
    "id": "scripts/test/test_required_check_name.py",
    "type": "test",
-   "loc": 83,
+   "loc": 87,
    "in_kg": true,
    "symbols": 5
   },
