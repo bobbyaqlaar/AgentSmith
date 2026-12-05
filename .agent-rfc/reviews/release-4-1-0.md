@@ -29,6 +29,33 @@ the first failure, one `session_denied` per lockout) and `portal/proxy.ts`; the 
   is the same arrangement 4.0.1 used. Until the tag is pushed, a copy of the README's setup step fails. Recorded here, not
   fixed: the tag follows the merge, on the owner's go-ahead.
 
+## Pass 3 — findings: 7
+
+An independent read-only review (fresh session, against the design, the levers and the code), on `e1cb957`. Each finding
+and its disposition:
+
+1. `docs-match-behaviour` — **The 4.1.x row called the `HumanDecision.request_record_id` requirement a MINOR break.**
+   Withdrawn. The `dubai-gov` profile and `HumanDecision` first ship in 4.1.0; `agentsmith/compliance.py` is absent at
+   `v4.0.1`, and the field was added in `6c8e578`, after that tag. The rule is now the profile contract for every 4.1.x
+   release (UserManual "Contract for every 4.1.x release"; the 4.1.x row), so a later 4.1.x change is a MAJOR.
+2. `docs-match-behaviour` — **The row said "Node 20.9 or later".** Fixed: Node 22.6 or later, the shipped image is
+   `node:22` (`portal/Dockerfile`), and Node 20 breaks the migration and test scripts.
+3. `process` — **The Sign-off covered Groups 1–8 only**, and lacked the required lines. Fixed: Groups 9 and 10, and the
+   missing lines.
+4. `docs-match-behaviour` — **The manual said only `OPS_PORTAL_USERS` is counted.** Fixed: the single `OPS_PORTAL_USER`
+   is counted too.
+5. `process` — **The design's scope and P14 did not name `trace_graph.json`.** Fixed: scope and P14 name it, and the
+   fixture's design node carries the same scope.
+6. `two-owners-two-cadences` — **The README pins `@v4.1.0` before the tag exists.** Already recorded above; the tag
+   follows the merge.
+7. `docs-match-behaviour` (nit) — **The CHANGELOG date `2026-12-05` is hard-coded.** Open: correct if the merge is that
+   day; update the heading if it is not.
+
+Not yet done: a clean Pass 4 by a fresh reviewer (findings: 0) is required before a complete sign-off. Finding 7 is the
+only open item. Gates in this pass: `scripts/trace_graph.py --check` passes. `scripts/verify_system.py --check-kg`
+rewrote the `last_modified` of 485 nodes from this checkout's file times, so it is not reproducible in this worktree;
+the rewrite was reverted, and the committed fixture is unchanged.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] n/a — version strings and records; no code duplicated.
