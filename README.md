@@ -36,6 +36,13 @@ from its first commit.
 A governed repository points at a **provider**, not at AgentSmith's files, so the coupling is to a
 published contract rather than to a file layout — see *How a repository is governed* below.
 
+**Where AgentSmith stands (2026-12-05).**
+
+- **Latest release:** 4.0.1 (2026-11-07). **4.1.0** is in its release PR on this date and is not cut until that PR is merged and tagged; [CHANGELOG.md](CHANGELOG.md) has its section.
+- **In 4.1.0:** the opt-in `dubai-gov` compliance profile (a preview); the sovereign build side (the CI runner as a setting, and a reference example on local models); fewer tokens per coding session, with each commit recording its agent and spend; OpenTelemetry GenAI names; the OWASP Agentic Top 10 in evidence packs; a trajectory eval suite; the security controls `SEC-CIAGENT-001` and `SEC-HITL-002`.
+- **Moved to 4.2.0:** the invariants build and the approval-binding design (see [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md), "Current state").
+- **Not yet:** KYC Sentinel on the stack, the kill switch, and shadow evals on production traces.
+
 **Where the portal stands.** One portal with three areas. **Dev** shows, for
 every app, how each change was designed, reviewed and gated — sent by the app's
 CI. **Ops** shows tracing (Phoenix, OpenTelemetry), spend, run status, incident
@@ -182,7 +189,7 @@ A governed repository holds one declaration — `.agenticframework/providers.jso
     "gate": {
       "command": "agentsmith gate",
       "version": "^3",
-      "setup": "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v4.0.1"
+      "setup": "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v4.1.0"
     },
     "rules":    { "command": "agentsmith rules",    "version": "^3", "contract": 1 },
     "evals":    { "command": "agentsmith evals",    "version": "^3", "contract": 1 },
