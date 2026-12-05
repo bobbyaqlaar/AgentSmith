@@ -566,6 +566,8 @@ python3 scripts/verify_ttft.py                       # live Ollama time-to-first
 
 **Preview in 4.1.0.** Its known limits are listed in the CHANGELOG under "Known limits of the `dubai-gov` preview".
 
+**Contract for every 4.1.x release.** On this profile a `HumanDecision` must send `request_record_id`, the `hitl_pending` record it answers (required, no default). A decision that names no request, or another request's input, is ignored. A later 4.1.x change to this rule is a compatibility break and moves the release to a MAJOR.
+
 Opt-in. `agentsmith compliance enable` (or `agentsmith tenant init --profile dubai-gov`) puts a repository on the `dubai-gov` profile,
 which helps an enterprise prepare for an assessment against the DESC Information Security Regulation and the other instruments in
 [`docs/uae-regulatory.md`](uae-regulatory.md). It is not legal advice and not a certificate. Python apps use the runtime directly; TypeScript and Go apps use the sidecar below.
@@ -4059,6 +4061,14 @@ Observability "Role-Based Access Control". `administrator` and `super_user` must
 An authenticated SSO identity not listed gets no access at all. Entries in the earlier
 `{"role":"viewer|operator|admin","tenants":…}` form keep working with exactly the access they
 had.
+
+**Sign-in lockout (HTTP Basic).** Five wrong passwords for an account within fifteen minutes lock it for the rest of that window
+(`LOCKOUT_SECONDS`, 900). The lockout is per process: a cluster of N portal instances allows up to N times that. A locked
+account is answered exactly as a wrong password is, with no `Retry-After`, so the answer does not tell a caller that the
+account exists. The only signal is one `session_denied` audit event per lockout. So anyone who knows an account name can keep
+that account locked out, and a portal reachable from the internet should use SSO (`SSO_ENABLED`, `OPS_PORTAL_SSO_USERS`),
+where the identity provider's own lockout applies. Only accounts are counted (the `OPS_PORTAL_USERS` entries, or the single `OPS_PORTAL_USER`), so invented names cannot
+fill the lockout.
 
 #### Tenant history sync (deprecated)
 

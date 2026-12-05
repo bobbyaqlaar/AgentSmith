@@ -1,6 +1,6 @@
 # AgentSmith — Remaining To-Do Items
 
-**Last reviewed:** 2026-11-29 for "Current state", the Stage 2 steps and the requirements table's Stage 2 entries; 2026-11-11 for the table's other entries; 2026-11-09 for the entries the `dubai-gov` profile changed; 2026-11-03 for the rest, when every entry was checked against the code and CI. What that closed is in
+**Last reviewed:** 2026-12-05 for "Current state"; 2026-11-29 for the Stage 2 steps and the requirements table's Stage 2 entries; 2026-11-11 for the table's other entries; 2026-11-09 for the entries the `dubai-gov` profile changed; 2026-11-03 for the rest, when every entry was checked against the code and CI. What that closed is in
 `docs/PRODUCT_ARCHIVE.md`.
 
 > **Scope:** this document owns only *not-yet-done* work. Completed build history lives in
@@ -11,51 +11,41 @@
 > install works for anyone", on the strength of a 200 and a checksum. Run from scratch, a stranger's first commit
 > was refused.
 
-## Current state (2026-11-29)
+## Current state (2026-12-05)
 
-**v4.0.1 is still the latest release. The owner is cutting 4.1.0 now (2026-11-29).** The plan of 2026-11-23 (4.1.0
+**v4.0.1 is still the latest release. 4.1.0 is not cut yet: the release PR is next.** The plan of 2026-11-23 (4.1.0
 with the invariants build, and Stage 2 on owned hardware) missed its Wednesday 25 November target: a weekly usage
 limit stopped the work on 24 November. On 29 November the owner chose to cut 4.1.0 from the work that is green and
 to move the rest to 4.2.0.
-- **4.1.0 is:** `main` as of `404f586` (which holds #123), plus #120, plus #121 and #118 as designs only, plus this
-  status update (#122), plus a release PR.
+- **4.1.0 is:** `main` as of `3875798` (2026-12-05), plus the release PR.
 - **Moved to 4.2.0:** the invariants build (#121's PR-2 to PR-4) and the `approval-binding` design (an approval counts
-  only when it is new and names what it unlocks).
+  only when it is new and names what it unlocks). The `invariants-not-instances` design stays `status: active` until
+  that build lands, so the stop hook still flags uncommitted work under its scope (`scripts/test/**` among it).
 
-**On `main` since 2026-11-11:**
-- #119: a commit made in a linked worktree carries its session's `Agent-Tokens:`, on one ledger in the git directory
-  the worktrees share.
-- #117: the fixes from the 4.1.0 review's passes 2 to 4. An independent review of the rebuild found 0 majors, and its
-  minors are fixed or carried by the invariants design.
-- #123 (track B), merged by rebase on 2026-11-29 as eight commits, `53abe2b` to `404f586`: the Stage 2 proof on one
-  owned machine, described below. An independent review found 1 major, 3 minors and 4 nits; `404f586` fixes all
-  eight (`pr123-review-fixes`), and a second independent pass found none.
+**On `main` since 2026-11-29, all merged by rebase:**
+- #122 (30 Nov): the status update for the cut.
+- #120 (2 Dec): Ruff's security (`S`) rules, and tokens kept on https.
+- #121 (2 Dec): the invariants design with the owner's 27 decisions. Design only; its build is in 4.2.0.
+- #118 (2 Dec): the traceability-graph design (requirement to operation). Design only; its build is not in 4.1.0.
+- #124 (1 Dec): the scratch-token docs, landed by rebase and closed by hand because GitHub answered 502.
+- #126 (3 Dec): review records' passes numbered 1..N again in four records.
+- #125 (4 Dec): the four `Curated mutations (shard N/4)` checks are required in branch protection, and the Python job
+  no longer waits for them. Its independent review's six findings are closed; one became backlog `BP-1` (nothing
+  re-reads that `main` still requires its checks).
+- #127 (5 Dec): the six Dependabot patch and minor bumps (#96, #97, #98, #99, #102, #105) in one gated PR on current
+  `main`; the six are closed as superseded. Its independent review found 0 blockers, 1 minor and 2 nits, all fixed.
+- #128 (5 Dec): six shipped designs marked `status: done` (they had stayed `active` and held the stop hook).
 
-**Open pull requests, in merge order.** All three were rebuilt on `d2280a9`. Since #123 landed, each conflicts with
-`main` and must be rebuilt on it by rebase before it merges.
-1. #120, Ruff's security (`S`) rules, and tokens kept on https: independently reviewed (4 minors and a nit, all
-   fixed; two code paths printed a configured URL with its password). It conflicts with `main` in code:
-   `agentsmith/replay_webhook_server.py` and `examples/oil-price-agent/worker.py`, which #123's
-   `listeners-on-loopback` also changed. It also conflicts in `CHANGELOG.md`, `docs/team-observability.md`, the
-   `run-token-limits` review record and the graph fixtures.
-2. #121, the invariants design with the owner's 27 decisions (2026-11-23, decision 4 revised 2026-11-26): design
-   only, review closed at Pass 27. Only the graph fixtures conflict.
-3. #118, the traceability-graph design (requirement to operation), brought up to date with the phase that #117
-   shipped: design only; its build is not in 4.1.0. Only the graph fixtures conflict.
+**Open pull requests:** only the Dependabot majors (#92–#95, #100, #101, #103, #104, #106). They wait until after the
+cut. #92 is a 0.x minor bump, treated as a major.
 
-**Then, in the owner's order (2026-11-29):**
-1. Done 2026-12-03: the owner added the four `Curated mutations (shard N/4)` checks to branch protection. The CI change
-   that stops the Python job waiting for the mutation shards follows them (`mutation-shards-required`).
-2. The Dependabot patch and minor bumps. None was green: each failed the process gate (Dependabot commits carry
-   no `Design:`/`Review:` trailers) on a run from 9 Nov. The owner chose on 2026-12-05 to apply all six (#96, #97,
-   #98, #99, #102, #105) in one gated PR on current `main` (`dependabot-patch-minor-4-1-0`), and close them as
-   superseded once it merges. The majors (#92–#95, #100, #101, #103, #104, #106) wait until after the cut.
-3. Counsel's licence and IP text, if it has arrived. It does not hold the cut.
-4. The release PR: the version, the `CHANGELOG.md` section, the manual's paragraph on the portal sign-in lockout
-   (P4-R7, from the fourth review), a dated map at the top of the README, and `release.yml`. Then
-   `check_release_install.sh` runs on the published release.
-5. The second-machine test: a written script, plus a walk through the portal in a browser.
-6. The launch post (owner).
+**Then, in the owner's order (2026-11-29, updated 2026-12-05):**
+1. Counsel's licence and IP text, if it has arrived. It does not hold the cut.
+2. The release PR: the version, the `CHANGELOG.md` section, the manual's paragraph on the portal sign-in lockout
+   (P4-R7, from the fourth review), a dated map at the top of the README, and `release.yml`. An independent review,
+   then the cut. Then `check_release_install.sh` runs on the published release.
+3. The second-machine test: a written script, plus a walk through the portal in a browser.
+4. The launch post (owner).
 
 **Test time (measured 2026-11-23 on an 8 GB M3).** The full suite takes 980 s serially and 211–220 s with
 `pytest -n auto`. Selecting tests by the knowledge graph would have missed a needed test in 30 of 30 replayed commits.

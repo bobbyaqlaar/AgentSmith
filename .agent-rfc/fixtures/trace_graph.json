@@ -1862,6 +1862,18 @@
    "scope_unmatched": []
   },
   {
+   "id": ".agent-rfc/designs/release-4-1-0.md",
+   "type": "design",
+   "status": "active",
+   "scope": [
+    "pyproject.toml",
+    "install-ai-stack.sh",
+    ".agent-rfc/fixtures/knowledge_graph.json",
+    ".agent-rfc/fixtures/trace_graph.json"
+   ],
+   "scope_unmatched": []
+  },
+  {
    "id": ".agent-rfc/designs/release-build-false-missing.md",
    "type": "design",
    "status": "done",
@@ -5194,6 +5206,25 @@
     [
      2,
      0
+    ]
+   ],
+   "signoff": true
+  },
+  {
+   "id": ".agent-rfc/reviews/release-4-1-0.md",
+   "type": "review",
+   "passes": [
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     7
     ]
    ],
    "signoff": true
@@ -10994,7 +11025,7 @@
    "to": ".agent-rfc/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 314
+   "resolves": 316
   },
   {
    "from": "REQ-B7",
@@ -21484,8 +21515,8 @@
    "file": 297,
    "test": 232,
    "requirement": 65,
-   "design": 149,
-   "review": 159
+   "design": 150,
+   "review": 160
   },
   "edges": {
    "imports:derived": 1252,
@@ -21530,7 +21561,7 @@
    },
    "REQ-B6": {
     "title": "Explainability",
-    "evidence_files": 314,
+    "evidence_files": 316,
     "designs": null,
     "code_files": 0,
     "tests": 0
