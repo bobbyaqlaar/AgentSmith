@@ -30,10 +30,22 @@ The author's pass over the fixed change, on the staged tree, against `docs/revie
 
 - **The commit gate refused the design's P1 answer** as naming nothing that can be looked up. The design's wording was fixed (it now names the design, `docs/PRODUCT_BACKLOG.md` and the new test); no file the change ships was touched, so the gates above stand.
 
+## Pass 3 — findings: 3
+
+The independent review of PR #127 (Opus 5.5, read-only, 2026-12-05) against the pushed commit `9548be0`. Each finding was checked in the code before it was fixed.
+
+1. **The range test could not see drift written with spaces** (`prove-it-fails-first`, PR127-R1, minor). Its regex stopped the specifier at the first space, so `opentelemetry-sdk >= 1.45.2, <2.0` in `requirements.txt` against `>= 1.20, <2.0` in the gate file compared `>=` with `>=` and passed. Reproduced: that mutant passed both tests on `9548be0`. Fixed: `scripts/test/test_requirement_ranges.py` parses each line with `packaging.requirements.Requirement` (packaging 25.0 is in `requirements.lock`) and compares `SpecifierSet`s by canonical name, so spacing and order no longer matter; a name listed twice fails; a third test pins the spaced cases. Mutants M5 (spaced drift in both files), M2 (the gate file's exporter at 1.20), M3 (a spaced 1.20 hint) and M8 (a duplicate 1.20 line) each fail a test; the correctly spaced copy of the root range passes.
+2. **Sign-off Group 2 overstated the lock** (`identity-not-label`, PR127-R2, nit). It said the lock holds Dependabot's exact versions; the two transitive auth packages resolve one patch newer than #96's lock. The design said so; the Sign-off now does.
+3. **Records** (`docs-match-behaviour`, PR127-R3, nit). Pass 2's last bullet recorded a design fix made after a pass that counted 0, after the commit gate refused P1's wording; it is counted here, and Pass 4 is the clean pass. The design's P2 named three of the six files the impact list names; it now names all six (`agentsmith/tracing.py`, `scripts/gate_tracing.py`, `scripts/local_agent_stack.py` and `scripts/multi_agent_system.py` import OpenTelemetry; none reads the hint, and the installed versions do not change).
+
+## Pass 4 — findings: 0
+
+The author's pass over the fix against `docs/review-levers.md`: the test diff, the design's P2 line and this record. The three findings stay fixed; the test change touches no shipped code; `packaging` is in `requirements.lock` (via pytest) and `scripts/test/test_framework_python_env.py` already imports it, so no package is added. Gates re-run on the staged tree are listed in the Sign-off.
+
 ## Sign-off
 
 Group 1 · DRY & shared code           [x] checked — the exporter range's three copies are held to `requirements.txt` by a test that parses it; no code is duplicated.
-Group 2 · Quality / safety            [x] checked — `mutmut` stays exactly pinned; the lock holds Dependabot's exact versions; `npm ci` and `pip install --require-hashes` install only what is locked.
+Group 2 · Quality / safety            [x] checked — `mutmut` stays exactly pinned; the lock holds Dependabot's exact `openid-client` 6.8.9 and `autoprefixer` 10.6.2, and `jose` and `oauth4webapi` resolve to 6.2.19 and 3.8.9 (#96 had 6.2.15 and 3.8.8), inside `openid-client`'s `^6.2.15` and `^3.8.8` with registry integrity matching; `npm ci` and `pip install --require-hashes` install only what is locked.
 Group 3 · Architecture / hygiene      [x] checked — CHANGELOG, backlog, `THIRD_PARTY_LICENSES.md` and both graph fixtures change with the bumps.
 Group 4 · Process                     [x] checked — the design was written after the first shell edits (Pass 1, finding 1) and before any commit; every "yes" CI gate ran on the staged tree, listed below.
 Group 5 · Intuitive UI                [x] n/a — no screen changes; the portal builds and its tests pass on the new lock.
@@ -44,16 +56,16 @@ Group 9 · Regulation & compliance     [x] checked — `THIRD_PARTY_LICENSES.md`
 Group 10 · Code optimisation          [x] n/a — no code path changes but one log message.
 
 Defect kind and siblings checked: a version written in more than one place drifts when a bot edits some of them; `git grep` for each old version and range found the one sibling, `agentsmith/otlp.py`'s hint (what the fix does NOT cover: `opentelemetry-api` keeps `>=1.20`, which no Dependabot PR moved).
-Tests added/updated:       `scripts/test/test_requirement_ranges.py` (two tests).
+Tests added/updated:       `scripts/test/test_requirement_ranges.py` (three tests: the ranges compare by meaning, the gate file repeats the root ranges, the hint names the root range).
 Reproduced before fixing:  yes — both tests fail on `main`'s `scripts/requirements-gate.txt` and on `main`'s hint (Pass 1).
-Mutation-checked:          yes — the new tests by hand, as above; `scripts/mutation_check.py` over every suite on a copy of the staged tree: 270 mutations, all caught.
+Mutation-checked:          yes — the new tests by hand (Pass 1, and Pass 3's mutants M2, M3, M5 and M8, each caught); `scripts/mutation_check.py` over every suite on a copy of the staged tree: 270 mutations, all caught.
 Fixtures re-pinned:        `.agent-rfc/fixtures/knowledge_graph.json` via `scripts/verify_system.py --check-kg` with `main`'s timestamps put back on unchanged nodes, and `.agent-rfc/fixtures/trace_graph.json` via `scripts/trace_graph.py` after staging; `THIRD_PARTY_LICENSES.md` via `scripts/third_party_notices.py` in the 3.11 lock venv.
 Performance measured:      n/a
 Security gates:            `npm ci` audit: 0 vulnerabilities; the Python lock is byte-identical, so its `pip-audit` result is `main`'s.
 Compliance evidence:       n/a
 Manual-only levers:        none
-Gates run locally:         in a Python 3.11 venv from `requirements.lock` plus the new `requirements-lint.txt`: `scripts/test` and `agentsmith/test`: 3553 passed, 22 skipped, 0 failed; ruff 0.15.20 clean; mypy 1.14.1: no issues in 52 files; py_compile; redaction (staging and production); `--check-hooks`; `--check-kg`; `trace_graph.py --check`; the delivery evidence pack; `bash -n`/`zsh -n` on the hooks and scripts; the release install from assets built from the staged tree; the tenant upgrade from v4.0.1 by `init` and `adopt`; the curated mutations. Portal: `npm ci`, `tsc --noEmit`, `npm test` (266 ok, 0 failed), `npm run build`. `process_gate.py ci --base origin/main` runs on the commit. Not run: the Postgres-backed tests (`--check-idempotency`, `--check-dlq`, `npm run test:db`), the Helm template check and the in-app widget's `npm test`; none reads a changed file but the portal's lock, which `test:db` shares with `npm test`.
+Gates run locally:         in a Python 3.11 venv from `requirements.lock` plus the new `requirements-lint.txt`: `scripts/test` and `agentsmith/test`: 3553 passed, 22 skipped, 0 failed; ruff 0.15.20 clean; mypy 1.14.1: no issues in 52 files; py_compile; redaction (staging and production); `--check-hooks`; `--check-kg`; `trace_graph.py --check`; the delivery evidence pack; `bash -n`/`zsh -n` on the hooks and scripts; the release install from assets built from the staged tree; the tenant upgrade from v4.0.1 by `init` and `adopt`; the curated mutations. Portal: `npm ci`, `tsc --noEmit`, `npm test` (266 ok, 0 failed), `npm run build`. `process_gate.py ci --base origin/main` runs on the commit. Not run: the Postgres-backed tests (`--check-idempotency`, `--check-dlq`, `npm run test:db`), the Helm template check and the in-app widget's `npm test`; none reads a changed file but the portal's lock, which `test:db` shares with `npm test`. After Pass 3's fix, re-run on the staged tree: `scripts/test` and `agentsmith/test` in full, ruff, mypy, `trace_graph.py --check`, `--check-kg`, and `process_gate.py ci --base origin/main` on both commits.
 
 Levers reviewed: `pin-unremovable-duplicates`, `grep-for-siblings`, `prove-it-fails-first`, `identity-not-label`, `environment-parity`, `run-the-gates-ci-lists`, `docs-match-behaviour`, `design-before-code`, `ambiguous-signals`
 
-KG query: kg:32c7c226cbb3
+KG query: kg:9cb0e7726e19
