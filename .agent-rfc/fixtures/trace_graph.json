@@ -3124,6 +3124,14 @@
     [
      2,
      0
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     4,
+     0
     ]
    ],
    "signoff": true
@@ -10318,9 +10326,9 @@
   {
    "id": "scripts/test/test_requirement_ranges.py",
    "type": "test",
-   "loc": 40,
+   "loc": 68,
    "in_kg": true,
-   "symbols": 3
+   "symbols": 5
   },
   {
    "id": "scripts/test/test_retired_judge_fails_loudly.py",

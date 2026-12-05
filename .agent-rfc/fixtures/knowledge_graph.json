@@ -1542,7 +1542,7 @@
         "metric_exporter",
         "_exporter"
       ],
-      "last_modified": "2026-12-04T21:45:46Z",
+      "last_modified": "2026-12-05T13:07:33Z",
       "id": "agentsmith/otlp.py"
     },
     {
@@ -11740,10 +11740,12 @@
       "language": "python",
       "symbols": [
         "_ranges",
+        "_file_ranges",
+        "test_ranges_compare_by_meaning_not_spelling",
         "test_gate_requirements_repeat_the_root_ranges",
         "test_otlp_install_hint_names_the_root_range"
       ],
-      "last_modified": "2026-12-04T21:45:39Z",
+      "last_modified": "2026-12-05T13:07:23Z",
       "id": "scripts/test/test_requirement_ranges.py"
     },
     {

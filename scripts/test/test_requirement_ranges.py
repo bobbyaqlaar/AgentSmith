@@ -5,6 +5,10 @@ tenant's CI setup (its header says the ranges match), and agentsmith/otlp.py
 repeats the exporter's range in the install hint it logs when the exporter is
 missing. A Dependabot bump edits the requirement files only, so the hint is the
 copy that drifts first (.agent-rfc/designs/dependabot-patch-minor-4-1-0.md).
+
+Each line is parsed as a PEP 508 requirement and compared as a SpecifierSet, so
+spacing and order do not matter: `name >= 1.45.2, <2.0` and `name<2.0,>=1.45.2`
+are the same range, and `name >= 1.20, <2.0` is a different one (PR #127 review).
 """
 
 from __future__ import annotations
@@ -12,29 +16,53 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from packaging.requirements import Requirement
+from packaging.specifiers import SpecifierSet
+from packaging.utils import canonicalize_name
+
 REPO = Path(__file__).resolve().parents[2]
-
-# A requirement line: a name, then the specifier up to a comment or the end.
-_LINE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)\s*([<>=!~][^#\s]*)", re.MULTILINE)
+OTEL = ("opentelemetry-sdk", "opentelemetry-exporter-otlp-proto-http")
 
 
-def _ranges(path: Path) -> dict[str, str]:
-    return {name.lower(): spec for name, spec in _LINE.findall(path.read_text(encoding="utf-8"))}
+def _ranges(text: str) -> dict[str, SpecifierSet]:
+    """Each requirement's range by canonical name; a name given twice is an error."""
+    ranges: dict[str, SpecifierSet] = {}
+    for raw in text.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line or line.startswith("-"):
+            continue
+        req = Requirement(line)
+        name = canonicalize_name(req.name)
+        assert name not in ranges, f"{name} is listed twice"
+        ranges[name] = req.specifier
+    return ranges
+
+
+def _file_ranges(*parts: str) -> dict[str, SpecifierSet]:
+    return _ranges(REPO.joinpath(*parts).read_text(encoding="utf-8"))
+
+
+def test_ranges_compare_by_meaning_not_spelling() -> None:
+    spaced = _ranges("opentelemetry-sdk >= 1.45.2, <2.0\n")
+    assert spaced == _ranges("OpenTelemetry_SDK<2.0,>=1.45.2  # same range\n")
+    assert spaced != _ranges("opentelemetry-sdk >= 1.20, <2.0\n")
 
 
 def test_gate_requirements_repeat_the_root_ranges() -> None:
-    root = _ranges(REPO / "requirements.txt")
-    gate = _ranges(REPO / "scripts" / "requirements-gate.txt")
+    root = _file_ranges("requirements.txt")
+    gate = _file_ranges("scripts", "requirements-gate.txt")
     shared = sorted(set(root) & set(gate))
-    assert "opentelemetry-sdk" in shared and "opentelemetry-exporter-otlp-proto-http" in shared
-    drift = {name: (root[name], gate[name]) for name in shared if root[name] != gate[name]}
+    assert set(OTEL) <= set(shared)
+    drift = {name: (str(root[name]), str(gate[name])) for name in shared if root[name] != gate[name]}
     assert not drift, f"scripts/requirements-gate.txt differs from requirements.txt: {drift}"
 
 
 def test_otlp_install_hint_names_the_root_range() -> None:
-    root = _ranges(REPO / "requirements.txt")
-    hints = re.findall(r"'(opentelemetry-exporter-otlp-proto-http)([<>=][^']*)'",
+    root = _file_ranges("requirements.txt")
+    hints = re.findall(r"'(opentelemetry-exporter-otlp-proto-http[<>=! ][^']*)'",
                        (REPO / "agentsmith" / "otlp.py").read_text(encoding="utf-8"))
     assert hints, "agentsmith/otlp.py no longer gives the exporter's install command"
-    for name, spec in hints:
-        assert spec == root[name], f"agentsmith/otlp.py hints {name}{spec}; requirements.txt has {root[name]}"
+    for hint in hints:
+        req = Requirement(hint)
+        name = canonicalize_name(req.name)
+        assert req.specifier == root[name], f"agentsmith/otlp.py hints {hint}; requirements.txt has {root[name]}"
