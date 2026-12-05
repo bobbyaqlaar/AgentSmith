@@ -1868,7 +1868,8 @@
    "scope": [
     "pyproject.toml",
     "install-ai-stack.sh",
-    ".agent-rfc/fixtures/knowledge_graph.json"
+    ".agent-rfc/fixtures/knowledge_graph.json",
+    ".agent-rfc/fixtures/trace_graph.json"
    ],
    "scope_unmatched": []
   },

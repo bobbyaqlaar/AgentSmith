@@ -4,6 +4,7 @@ scope:
   - pyproject.toml
   - install-ai-stack.sh
   - .agent-rfc/fixtures/knowledge_graph.json
+  - .agent-rfc/fixtures/trace_graph.json
 ---
 # Release 4.1.0
 
@@ -46,7 +47,7 @@ v4.0.1 is still the latest release, and `install-ai-stack.sh` and `pyproject.tom
 - P11 n/a — nothing reads untrusted content.
 - P12 applies — `release.yml` signs with the secrets it names; unchanged.
 - P13 applies — the release commit goes through the commit gate and CI, with `.agent-rfc/reviews/release-4-1-0.md`.
-- P14 applies — `.agent-rfc/fixtures/knowledge_graph.json` is rebuilt only if this design's node changes it; unchanged nodes keep their timestamps.
+- P14 applies — `.agent-rfc/fixtures/knowledge_graph.json` and `.agent-rfc/fixtures/trace_graph.json` change only for this design's node and its counts; unchanged nodes keep their timestamps.
 - P15 applies — the matrix row in `CHANGELOG.md` names what is a behaviour change in a MINOR, and who it can affect.
 - P16 applies — `release.yml` publishes only from a tag, and its verify job shows a broken release at once; a tenant pinned to 4.0.1 stays there until it moves.
 
