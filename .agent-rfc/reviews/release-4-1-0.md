@@ -36,10 +36,10 @@ Group 2 · Quality / safety — [x] checked — `scripts/test/test_version_consi
 Group 3 · Architecture / hygiene — [x] n/a — no dependency, lock or structural change.
 Group 4 · Process — [x] checked — design before the bump; CHANGELOG section and matrix row; the manual's paragraph; the design and review records in this commit; fixtures rebuilt for this design only.
 Group 5 · Intuitive UI — [x] n/a — the manual and README wording only; no screen or control changed.
-Group 6 · Signal integrity — [x] checked — the README's dated map states 4.0.1 as the latest release and 4.1.0 as in its release PR, not cut; the matrix row names the one break.
+Group 6 · Signal integrity — [x] checked — the README's dated map states 4.0.1 as the latest release and 4.1.0 as in its release PR, not cut; the matrix row says no released version changes and names the profile contract.
 Group 7 · Auth & session integrity — [x] checked — the manual's lockout paragraph states the limit the code has, and says SSO is the answer on the internet.
 Group 8 · Security engineering — [x] n/a — no code path changes; the lockout wording is the documented limit, not a change to it.
-Group 9 · Regulation & compliance — [ ] gap: the dubai-gov row's `HumanDecision` break is open (independent review, item 1: a MINOR that breaks a field); the compliance paths were not re-checked in this pass.
+Group 9 · Regulation & compliance — [x] checked — independent review item 1 (a MINOR that breaks `HumanDecision.request_record_id`) is withdrawn: the profile and the field first ship in 4.1.0, and no 4.0.x release had them. The rule is the profile's contract for every 4.1.x release (UserManual "Contract for every 4.1.x release"; CHANGELOG 4.1.x row).
 Group 10 · Code optimisation — [x] n/a — no code changed.
 
 Tests added: none — the existing version and release tests cover this change.
@@ -48,7 +48,7 @@ Defect kind and siblings checked: n/a — no defect fixed in this PR.
 Reproduced before fixing: n/a.
 Performance measured: n/a — no code path changed.
 Security gates: n/a — no code changed; the Group 8 wording is the only security-adjacent text.
-Compliance evidence: n/a for the release text; the dubai-gov break (Group 9) is open, not evidenced here.
+Compliance evidence: the profile contract is stated in the manual and the 4.1.x row (Group 9); no released version changes.
 Manual-only levers: `docs-match-behaviour` and `two-owners-two-cadences` checked by reading the code against the manual, the matrix row and `release.yml`.
 Fixtures re-pinned: `.agent-rfc/fixtures/knowledge_graph.json` (one node), `.agent-rfc/fixtures/trace_graph.json` (one node and its counts).
 
