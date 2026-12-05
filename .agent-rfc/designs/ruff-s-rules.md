@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 scope:
   - pyproject.toml
   - scripts/**

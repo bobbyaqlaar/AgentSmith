@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 scope:
   - scripts/shadow-eval.py
   - scripts/eval_judge.py
