@@ -1288,7 +1288,7 @@
   {
    "id": ".agent-rfc/designs/one-signature-rule-and-incident-controls.md",
    "type": "design",
-   "status": "active",
+   "status": "done",
    "scope": [
     "scripts/compliance_port.py",
     "scripts/test/test_compliance_port.py",
@@ -1425,7 +1425,7 @@
   {
    "id": ".agent-rfc/designs/pass4-majors.md",
    "type": "design",
-   "status": "active",
+   "status": "done",
    "scope": [
     "scripts/security/gha_expression.py",
     "scripts/process_gate.py",
@@ -1469,7 +1469,7 @@
   {
    "id": ".agent-rfc/designs/portal-compliance-holds.md",
    "type": "design",
-   "status": "active",
+   "status": "done",
    "scope": [
     "portal/lib/complianceState.ts",
     "portal/lib/signInPolicy.ts",
@@ -1562,7 +1562,7 @@
   {
    "id": ".agent-rfc/designs/pr123-review-fixes.md",
    "type": "design",
-   "status": "active",
+   "status": "done",
    "scope": [
     "scripts/shadow-eval.py",
     "scripts/eval_judge.py",
@@ -1933,7 +1933,7 @@
   {
    "id": ".agent-rfc/designs/ruff-s-rules.md",
    "type": "design",
-   "status": "active",
+   "status": "done",
    "scope": [
     "pyproject.toml",
     "scripts/**",
@@ -1977,7 +1977,7 @@
   {
    "id": ".agent-rfc/designs/run-token-limits.md",
    "type": "design",
-   "status": "active",
+   "status": "done",
    "scope": [
     "agentsmith/token_limits.py",
     "agentsmith/llm_gateway.py",

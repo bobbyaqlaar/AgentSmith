@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 scope:
   - portal/lib/complianceState.ts
   - portal/lib/signInPolicy.ts

@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 scope:
   - scripts/security/gha_expression.py
   - scripts/process_gate.py
