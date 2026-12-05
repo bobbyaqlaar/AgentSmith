@@ -566,6 +566,8 @@ python3 scripts/verify_ttft.py                       # live Ollama time-to-first
 
 **Preview in 4.1.0.** Its known limits are listed in the CHANGELOG under "Known limits of the `dubai-gov` preview".
 
+**Contract for every 4.1.x release.** On this profile a `HumanDecision` must send `request_record_id`, the `hitl_pending` record it answers (required, no default). A decision that names no request, or another request's input, is ignored. A later 4.1.x change to this rule is a compatibility break and moves the release to a MAJOR.
+
 Opt-in. `agentsmith compliance enable` (or `agentsmith tenant init --profile dubai-gov`) puts a repository on the `dubai-gov` profile,
 which helps an enterprise prepare for an assessment against the DESC Information Security Regulation and the other instruments in
 [`docs/uae-regulatory.md`](uae-regulatory.md). It is not legal advice and not a certificate. Python apps use the runtime directly; TypeScript and Go apps use the sidecar below.
