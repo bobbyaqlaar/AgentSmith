@@ -11771,6 +11771,14 @@
       "pillar": null,
       "created_at": "2026-12-05T16:49:23Z",
       "id": "rfc:designs/release-4-1-0.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 release 4.1.0",
+      "source_file": ".agent-rfc/reviews/release-4-1-0.md",
+      "pillar": null,
+      "created_at": "2026-12-05T18:34:08Z",
+      "id": "rfc:reviews/release-4-1-0.md"
     }
   ],
   "edges": [
