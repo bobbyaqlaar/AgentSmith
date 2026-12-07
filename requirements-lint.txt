@@ -11,7 +11,7 @@
 # smaller than a gate whose result depends on the date. Bump deliberately, run
 # both gates, and commit the result.
 mypy==1.14.1
-ruff==0.15.20
+ruff==0.17.6
 
 # NOT covered by `ignore_missing_imports`: mypy reports `import-untyped` and
 # names the package when a library HAS a published stub, which is the more
