@@ -14,9 +14,10 @@ opentelemetry-sdk>=1.45.2,<2.0
 opentelemetry-exporter-otlp-proto-http>=1.45.2,<2.0
 opentelemetry-api>=1.20,<2.0
 
-# LangGraph and LangChain moved to requirements-pipeline.txt: only the developer pipeline
-# (scripts/multi_agent_system.py) uses them, and AgentSmith's runtime never does.
 # ── Agent frameworks ──────────────────────────────────────────────────────────
+# None here. LangGraph, LangChain and LangGraph's Postgres checkpointer moved to
+# requirements-pipeline.txt: only the developer pipeline (scripts/multi_agent_system.py)
+# uses them, and AgentSmith's runtime never does.
 
 # ── Knowledge Graph ───────────────────────────────────────────────────────────
 networkx>=3.0,<4.0
@@ -62,7 +63,6 @@ psycopg2-binary>=2.9,<3.0
 temporalio>=1.5,<2.0
 # Budget store backend for agentsmith/llm_gateway.py and agentsmith/idempotency.py (BUDGET_BACKEND/IDEMPOTENCY_BACKEND=redis)
 redis>=5.0,<6.0
-# Postgres-backed LangGraph checkpointer for staging/production (§25, §28)
 # Encrypted HITL blob storage for production trace redaction (§27)
 cryptography>=50.0,<51.0
 # Cloud-native LLM providers for agentsmith/provider_dispatch.py's CloudProviderAdapters —

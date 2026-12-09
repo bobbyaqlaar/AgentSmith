@@ -330,7 +330,7 @@ In hybrid mode, prompts and completions are transmitted to cloud provider APIs (
 
 | Context | Backend | Checkpointer |
 |---|---|---|
-| Dev / IDE sessions | LangGraph ≥0.2 + `MemorySaver` OR `local_agent_stack.py` | In-memory (acceptable for dev) |
+| Dev / IDE sessions | LangGraph ≥1.2 (`requirements-pipeline.lock`) + `MemorySaver` OR `local_agent_stack.py` | In-memory (acceptable for dev) |
 | Production | Temporal workflow (preferred) or Celery+Redis task chain | Postgres (Temporal) or Redis — **MemorySaver prohibited in production** |
 
 Three-node topology: Architect → Developer → Validator (HITL interrupt on max retries).
@@ -1720,7 +1720,7 @@ non-interactively is on the backlog. `.agenticframework/tenant.yaml` was never a
 |---|---|---|
 | 1 | Claude Code schema | Target latest Claude Code release; use `CLAUDE.md` (current standard) |
 | 2 | Arize Phoenix version | Phoenix ≥4.x API (OTLP endpoint, annotations API) |
-| 3 | LangGraph version | LangGraph ≥0.2 (`StateGraph`, `interrupt`, `add_conditional_edges` v2) |
+| 3 | LangGraph version | LangGraph ≥1.2, <2.0 (`requirements-pipeline.txt`; `StateGraph`, `interrupt`, `add_conditional_edges` v2) |
 | 4 | NetworkX version | NetworkX ≥3.0; `node_link_data(G, edges="links")` format |
 | 5 | Notifications | Cross-platform via `plyer`; macOS additionally uses `osascript` |
 | 6 | Log levels & rotation | INFO/MINOR/MAJOR/CRITICAL; MAJOR+CRITICAL protected until HITL resolved; INFO+MINOR capped at 10,000 (FIFO) |
@@ -2273,7 +2273,7 @@ and gains a row per release. Current:
 
 | Framework version | Min Python | Min LangGraph | Min Phoenix | Breaking changes |
 |---|---|---|---|---|
-| 4.1.x | 3.11 | 0.2 | 4.0 | **No released version changes.** The `dubai-gov` profile and `HumanDecision` first ship in this release, as an opt-in preview, so no 4.0.x caller is affected. A repository without the profile sees no change. **What a tenant will notice:** a portal self-hoster rebuilds the image on Node 22.6 or later (the shipped image is `node:22`; on Node 20 the migration and test scripts break) (Next.js 16, React 19), and `/ops` and the portal now send a Content-Security-Policy, so anything framing them needs an exception; LangGraph and LangChain left `requirements.lock` for `requirements-pipeline.lock`; on the profile, a caller of the compliance runtime's `HumanDecision` must send `request_record_id` (required, no default; this is part of the profile contract for every 4.1.x release, so a later 4.1.x change to it is a break and moves the release to a MAJOR), and a decision that names no request, or another request's input, is ignored; a sign-in lockout counts only accounts that exist. **Hook-interface change** (additive): `.githooks/process-gate compliance`. **Wire change** (additive): `app_commit` on `RunMessage` and the `app.commit` resource attribute; the OpenTelemetry GenAI names (`gen_ai.*`) beside `llm.*`, which stays the telemetry contract. |
+| 4.1.x | 3.11 | 1.2 | 4.0 | **No released version changes.** The `dubai-gov` profile and `HumanDecision` first ship in this release, as an opt-in preview, so no 4.0.x caller is affected. A repository without the profile sees no change. **What a tenant will notice:** a portal self-hoster rebuilds the image on Node 22.6 or later (the shipped image is `node:22`; on Node 20 the migration and test scripts break) (Next.js 16, React 19), and `/ops` and the portal now send a Content-Security-Policy, so anything framing them needs an exception; LangGraph and LangChain left `requirements.lock` for `requirements-pipeline.lock`, at LangGraph 1.2 or later; `agentsmith-runtime[hitl]` and `[all]` now require `cryptography>=50.0,<51.0` (42 to 43 before), so a tenant that pins an older `cryptography` beside them must move it; on the profile, a caller of the compliance runtime's `HumanDecision` must send `request_record_id` (required, no default; this is part of the profile contract for every 4.1.x release, so a later 4.1.x change to it is a break and moves the release to a MAJOR), and a decision that names no request, or another request's input, is ignored; a sign-in lockout counts only accounts that exist. **Hook-interface change** (additive): `.githooks/process-gate compliance`. **Wire change** (additive): `app_commit` on `RunMessage` and the `app.commit` resource attribute; the OpenTelemetry GenAI names (`gen_ai.*`) beside `llm.*`, which stays the telemetry contract. |
 | 4.0.x | 3.11 | 0.2 | 4.0 | **MAJOR** — the library imports as `agentsmith`, not `runtime`, with no shim. The distribution stays `agentsmith-runtime` and the OpenTelemetry scope `agentsmith.runtime` is unchanged. A 3.x `agentsmith-sync.yml` follows the latest release and fails from 4.0.0 on: with 4.0.0 installed, run `agentsmith sync` once by hand, and change any imports in the same pull request. **4.0.1** changes no import or wire value. `AgentStatus` in the in-app widget template now requires `widgetScriptUrl`; a copy made earlier is unaffected, and a caller that omitted it was already loading no widget. |
 
 ### Examples as Forks

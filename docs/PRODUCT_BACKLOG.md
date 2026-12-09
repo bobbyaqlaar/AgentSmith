@@ -571,6 +571,66 @@ scheduled job with an `Administration: read` token that compares the protection'
 names, with a missing token reported as a named skip; or a line in the release checklist to read the setting back.
 Trigger: the owner's choice of shape.
 
+### `NODE-1` Nothing holds the documented minimums to what ships (2026-12-06)
+
+The portal needs Node 22.6 or later: `portal/package.json` runs `db:migrate` and `test` with
+`node --experimental-strip-types`, `portal/Dockerfile` builds on `node:22-alpine`, and `self-test.yml` uses Node 22 for
+the portal. The documents copy that minimum by hand: the 4.1.x row in `CHANGELOG.md` and its mirror in `docs/DESIGN.md`,
+the 4.1.0 section's dependencies bullet, and the prerequisites table in `docs/UserManual.md`. No test ties them together,
+and `portal/package.json` declares no `engines`. The 4.1.0 release review found the stale "Node 20" three times (Passes
+3, 5 and 6 of `.agent-rfc/reviews/release-4-1-0.md`). The matrix's "Min LangGraph" went stale the same way: 4.1.0
+raised the pipeline to `langgraph>=1.2,<2.0` (`requirements-pipeline.txt`) while the row and `docs/DESIGN.md` said 0.2
+(Pass 9). Only the pipeline's two error messages are held to that file
+(`scripts/test/test_multi_agent_system_guard.py`), and the three files that declare ranges to each other
+(`scripts/test/test_requirement_ranges.py`). **Fix:** an `engines` field in `portal/package.json`, and a test
+that reads it and `requirements-pipeline.txt` and fails when the manual's table, the matrix row's minimums or the
+Dockerfile's base image disagrees. **Trigger:** the next change to the portal's Node version, its base image or the
+pipeline's LangGraph floor, whichever is first.
+
+### `PIN-1` Installs outside the locks that predate 4.1.0 (2026-12-07)
+
+The 4.1.0 release review (Passes 10 and 11 of `.agent-rfc/reviews/release-4-1-0.md`) moved the manual's "production
+runtime extras", the developer pipeline's errors and `verify_system.py`'s hints onto the hashed locks. These installs
+of the same kind are older than 4.1.0 (each is in `v4.0.1`) and were left, on the owner's call (2026-12-07), out of the
+release:
+
+- **Bare `pip install temporalio`, eleven places:** `agentsmith/workflows/base_workflow.py` (docstring and three
+  `RuntimeError`s), the reference example (`examples/oil-price-agent/worker.py`, `trigger_workflow.py`,
+  `resolve_hitl.py`, `workflows/oil_price_workflow.py`) and `docs/UserManual.md`'s three lines (the oil-price
+  walkthrough, the recoverable-step test server, the HITL-gate example).
+- **CI steps with unpinned tools:** `.github/workflows/eval-security.yml:37` (pytest, pytest-asyncio, pyyaml, pydantic,
+  jsonschema); `.github/workflows/self-test.yml:93` (after the hashed install, so a no-op when the lock already holds
+  them) and `:205` (pytest, pyyaml); `pip install --upgrade pip` in `.github/actions/install-python-deps/action.yml:21`;
+  and the tenant template `workflow-templates/ci-python-fastapi.yml:63` (pytest, pytest-asyncio, pytest-cov, httpx),
+  which a tenant's CI copies.
+- **A floor with no ceiling:** `scripts/local_knowledge_graph.py:68`, `pip install 'networkx>=3.0'`.
+
+Considered and left: the runtime's hints that name a bounded range (`agentsmith/otlp.py:157`,
+`agentsmith/embeddings.py:139`, `docs/rag-memory.md:40`), the form a library's user installs; and the pinned `uv` in
+`.github/actions/install-python-deps/action.yml`. A tenant's runtime is installed as `agentsmith-runtime`, so its
+messages would name an extra (`temporal`: `temporalio>=1.5,<2.0`, held to the lock's range by
+`scripts/test/test_requirement_ranges.py`); the checkout's own instructions and CI would name `requirements.lock`.
+**Fix:** those wordings, and a test that finds a `pip install` of a package with no bounded range, or a CI step outside
+the lock, across `*.py`, `*.md`, `*.sh` and `*.yml`. **Trigger:** the next change to any file listed here, or
+`NODE-1`'s test, whichever is first.
+
+### `PG-1` The pipeline lock's psycopg needs libpq on the machine (2026-12-09)
+
+`requirements-pipeline.lock` pins the pure-Python `psycopg` (3.3.8), with no `psycopg-binary`, so
+`scripts/multi_agent_system.py`'s staging/production checkpointer imports only where libpq is installed. At `v4.0.1`
+there was no pipeline lock: the same unbundled `psycopg` (3.3.5) was in `requirements.lock`, which every install got. Since the 4.1.0
+release review (Pass 14) the error says so and the manual names the need. **Fix:** `psycopg[binary]` in
+`requirements-pipeline.txt` and a rebuilt lock, or keep libpq as a stated prerequisite. **Trigger:** the next change
+to the pipeline's requirements, or a report of the error.
+
+### `DOCTOR-1` `agentsmith doctor` fails every correct install on `phoenix` (2026-12-07)
+
+`scripts/verify_system.py` counts a missing `phoenix` module as a hard failure, while `requirements.txt` says nothing
+installs `arize-phoenix`: Phoenix is a server, run by `agentsmith dashboard start` or `uvx --from arize-phoenix`. So the
+doctor reports a failure on an install that is correct. Present in `v4.0.1`. The 4.1.0 review (Pass 11) changed only
+the hint, which now says Phoenix is a server. **Fix:** check that Phoenix answers on its endpoint instead of importing
+it. **Trigger:** the next change to `verify_system.py`'s package checks, or a report of the false failure.
+
 ### Compliance gap status boards (pointers, not copies)
 
 Live status for the two compliance tracks is maintained in one place each — do
