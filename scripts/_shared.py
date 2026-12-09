@@ -26,6 +26,8 @@ What lives here, and what deliberately does not:
   is_web_url       agentsmith.compliance.is_web_url, for scripts that run
                    without the runtime package (send_dev_record, the
                    sovereign probe); pinned by agentsmith/test/test_https_only_egress.py.
+  lock_install     the command that installs one of AgentSmith's hashed locks into
+                   the interpreter running now, for a missing-package message.
 
 Not here on purpose:
 
@@ -44,6 +46,8 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
+import shutil
 import sys
 from pathlib import Path
 from typing import Any, Optional
@@ -805,3 +809,22 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[override]
         return None
+
+
+def lock_install(lock_name: str) -> str:
+    """The command that installs `lock_name`, a hashed lock at the root of this AgentSmith
+    tree, into the interpreter running now: the one whose import just failed.
+
+    A bare `pip` is the wrong one: `agentsmith doctor` runs under the framework's venv,
+    whose `pip` is not on PATH, and a venv uv built has no pip at all. So the command names
+    `sys.executable`, through uv when uv is on PATH. The installed framework holds
+    `requirements.lock` but not the pipeline's lock; then the lock is named, not pointed
+    at, for the root of a checkout (.agent-rfc/reviews/release-4-1-0.md, Pass 12)."""
+    lock = Path(__file__).resolve().parent.parent / lock_name
+    target = shlex.quote(str(lock)) if lock.is_file() else lock_name
+    python = shlex.quote(sys.executable)
+    if shutil.which("uv"):
+        command = f"uv pip install --python {python} --require-hashes -r {target}"
+    else:
+        command = f"{python} -m pip install --require-hashes -r {target}"
+    return command if lock.is_file() else f"{command}, from the root of an AgentSmith checkout"

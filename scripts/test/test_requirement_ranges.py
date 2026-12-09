@@ -66,3 +66,24 @@ def test_otlp_install_hint_names_the_root_range() -> None:
         req = Requirement(hint)
         name = canonicalize_name(req.name)
         assert req.specifier == root[name], f"agentsmith/otlp.py hints {hint}; requirements.txt has {root[name]}"
+
+
+def test_the_worker_image_and_the_published_extras_repeat_the_root_ranges() -> None:
+    # agentsmith/requirements-runtime.txt builds the worker image, and pyproject.toml's
+    # dependencies and extras are what `pip install agentsmith-runtime[extra]` gives a tenant.
+    # 4.1.0 raised `cryptography` to >=50 in the first two and left the `hitl` and `all`
+    # extras at <44, so a tenant could only get versions CI never ran
+    # (.agent-rfc/reviews/release-4-1-0.md, Pass 10).
+    import tomllib
+
+    root = _file_ranges("requirements.txt")
+    copies = {"agentsmith/requirements-runtime.txt": _file_ranges("agentsmith", "requirements-runtime.txt")}
+    project = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    copies["pyproject.toml dependencies"] = _ranges("\n".join(project.get("dependencies", [])))
+    for extra, lines in project.get("optional-dependencies", {}).items():
+        copies[f"pyproject.toml [{extra}]"] = _ranges("\n".join(lines))
+    compared = [(where, name) for where, ranges in copies.items() for name in ranges if name in root]
+    assert ("pyproject.toml [hitl]", "cryptography") in compared, "the comparison no longer reaches the extras"
+    drift = {(where, name): (str(copies[where][name]), str(root[name])) for where, name in compared
+             if copies[where][name] != root[name]}
+    assert not drift, f"differs from requirements.txt: {drift}"

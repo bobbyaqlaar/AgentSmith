@@ -603,12 +603,13 @@
         "display_url",
         "unopenable",
         "NoRedirect",
+        "lock_install",
         "__init__",
         "enabled",
         "wait",
         "redirect_request"
       ],
-      "last_modified": "2026-12-03T12:14:46Z",
+      "last_modified": "2026-12-07T16:11:26Z",
       "id": "scripts/_shared.py"
     },
     {
@@ -1245,6 +1246,7 @@
       "node_type": "CodebaseFile",
       "language": "python",
       "symbols": [
+        "install_hint",
         "exported_credentials",
         "shadowed_credentials",
         "_required_ollama_models",
@@ -1269,7 +1271,7 @@
         "_repo",
         "_commit"
       ],
-      "last_modified": "2026-12-03T12:14:46Z",
+      "last_modified": "2026-12-07T16:08:55Z",
       "id": "scripts/verify_system.py"
     },
     {
@@ -11743,9 +11745,10 @@
         "_file_ranges",
         "test_ranges_compare_by_meaning_not_spelling",
         "test_gate_requirements_repeat_the_root_ranges",
-        "test_otlp_install_hint_names_the_root_range"
+        "test_otlp_install_hint_names_the_root_range",
+        "test_the_worker_image_and_the_published_extras_repeat_the_root_ranges"
       ],
-      "last_modified": "2026-12-05T13:07:23Z",
+      "last_modified": "2026-12-07T16:12:14Z",
       "id": "scripts/test/test_requirement_ranges.py"
     },
     {
@@ -11779,6 +11782,47 @@
       "pillar": null,
       "created_at": "2026-12-05T18:34:08Z",
       "id": "rfc:reviews/release-4-1-0.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_spec",
+        "_assert_names_the_locked_install",
+        "test_without_langgraph_the_error_names_the_locked_floor_and_a_hashed_install",
+        "_working_psycopg",
+        "test_without_the_postgres_checkpointer_the_error_names_the_locked_install",
+        "test_an_installed_psycopg_that_cannot_load_is_not_told_to_reinstall_the_lock",
+        "test_psycopg_not_installed_gets_the_install_command",
+        "_NoLibpq",
+        "__getattr__"
+      ],
+      "last_modified": "2026-12-09T05:53:25Z",
+      "id": "scripts/test/test_multi_agent_system_guard.py"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_pinned",
+        "test_each_hint_names_a_distribution_its_lock_pins",
+        "test_langgraph_points_at_the_pipeline_lock",
+        "test_phoenix_is_named_as_a_server_not_installed"
+      ],
+      "last_modified": "2026-12-07T16:09:32Z",
+      "id": "scripts/test/test_verify_system_install_hints.py"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "test_through_uv_when_uv_is_on_path",
+        "test_through_this_interpreters_pip_without_uv",
+        "test_a_lock_this_tree_does_not_hold_is_named_not_pointed_at",
+        "test_paths_with_spaces_survive_the_shell"
+      ],
+      "last_modified": "2026-12-07T16:09:31Z",
+      "id": "scripts/test/test_lock_install.py"
     }
   ],
   "edges": [
@@ -12280,12 +12324,12 @@
     {
       "edge_type": "IMPORTS",
       "source": "scripts/multi_agent_system.py",
-      "target": "agentsmith/environment.py"
+      "target": "scripts/_shared.py"
     },
     {
       "edge_type": "IMPORTS",
       "source": "scripts/multi_agent_system.py",
-      "target": "scripts/_shared.py"
+      "target": "agentsmith/environment.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -18041,6 +18085,31 @@
       "edge_type": "IMPORTS",
       "source": "agentsmith/test/test_framework_scripts_path.py",
       "target": "agentsmith/sync.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_multi_agent_system_guard.py",
+      "target": "scripts/_shared.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_multi_agent_system_guard.py",
+      "target": "scripts/multi_agent_system.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_verify_system_install_hints.py",
+      "target": "scripts/_shared.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_verify_system_install_hints.py",
+      "target": "scripts/verify_system.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "scripts/test/test_lock_install.py",
+      "target": "scripts/_shared.py"
     }
   ]
 }

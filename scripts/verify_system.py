@@ -36,7 +36,7 @@ REQUIRED_PACKAGES = [
     "phoenix",  # arize-phoenix
     "opentelemetry",  # opentelemetry-sdk
     "networkx",  # networkx>=3.0
-    "langgraph",  # langgraph>=0.2 (soft)
+    "langgraph",  # langgraph>=1.2 (soft; requirements-pipeline.lock)
     "tiktoken",  # cost router token counting
     "httpx",  # LLM API calls
     "plyer",  # notifications
@@ -44,6 +44,20 @@ REQUIRED_PACKAGES = [
 ]
 
 SOFT_PACKAGES = {"langgraph"}  # warn-only; not hard requirement
+
+# What a missing package's hint names: its distribution, and the command that installs the
+# hashed lock pinning it (the framework's, or the developer pipeline's for LangGraph) into
+# this interpreter (`_shared.lock_install`). Phoenix is a server, not a package anything
+# installs here (requirements.txt).
+_DISTRIBUTIONS = {"phoenix": "arize-phoenix", "opentelemetry": "opentelemetry-sdk"}
+_LOCKS = {"langgraph": "requirements-pipeline.lock"}
+
+
+def install_hint(module: str) -> str:
+    distribution = _DISTRIBUTIONS.get(module, module)
+    if module == "phoenix":
+        return f"{distribution} is a server, not a package: `agentsmith dashboard start` runs it"
+    return f"{distribution}: {lock_install(_LOCKS.get(module, 'requirements.lock'))}"
 
 
 from _shared import (  # noqa: E402
@@ -53,6 +67,7 @@ from _shared import (  # noqa: E402
     _standalone_env_overrides,
     fixtures_path,
     judge_model as _resolve_judge_model,
+    lock_install,
 )
 
 # The environment this process was started with, before any check loads a
@@ -139,8 +154,7 @@ def run_checks() -> bool:
             version = getattr(mod, "__version__", "?")
             _check(f"{pkg} ({version})", True, warn_only=is_soft)
         except ImportError:
-            msg = f"pip install {pkg}"
-            if not _check(pkg, False, msg, warn_only=is_soft):
+            if not _check(pkg, False, install_hint(pkg), warn_only=is_soft):
                 failures += 1
     print()
 

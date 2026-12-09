@@ -1307,7 +1307,8 @@ Commands that affect the shared platform (portal, Postgres, Phoenix) run from th
 | uv (recommended), or Python 3.11+ | The framework's own environment, `~/.agent-framework/.venv` — built by `install-ai-stack.sh` from `requirements.lock` at the version in `.python-version`; uv fetches that interpreter itself, so Homebrew's Python is never used. Without uv, `python3 -m venv` is the fallback | `uv --version` (`brew install uv`) |
 | Git 2.x | Everything | `git --version` |
 | Docker 20+ | Team Phoenix, Ops Portal Postgres, dedicated worker pool testing | `docker --version` |
-| Node.js 20+ | Ops Portal, In-App Widget | `node --version` |
+| Node.js 22.6+ | Ops Portal (`npm run db:migrate` and `npm test` use `node --experimental-strip-types`; the shipped image is `node:22`) | `node --version` |
+| Node.js 20+ | In-App Widget | `node --version` |
 | `gh` CLI | `agentsmith tenant promote` (opens the promotion PR) | `gh --version` |
 | GnuPG | Enterprise hook bundle signing | `gpg --version` |
 | Temporal CLI | `temporal server start-dev` (local dev workflow engine) | `brew install temporal` · `temporal --version` |
@@ -1323,9 +1324,13 @@ Production runtime extras for working in the checkout itself — run from the **
 
 ```bash
 # Run from: AgentSmith root (e.g. $AGENTSMITH_DIR/)
-python3 -m venv .venv
+python3 -m venv .venv   # Python 3.11 or later
 source .venv/bin/activate
-pip install psycopg2-binary redis temporalio langgraph-checkpoint-postgres cryptography
+# psycopg2-binary, redis, temporalio and cryptography, pinned and hashed, as the installer installs them:
+pip install --require-hashes -r requirements.lock
+# langgraph-checkpoint-postgres, for scripts/multi_agent_system.py's staging/production checkpointer
+# (it also needs libpq, the PostgreSQL client library, on this machine):
+pip install --require-hashes -r requirements-pipeline.lock
 ```
 
 To auto-activate when you `cd` into the AgentSmith root, add to `~/.zshrc`:
@@ -1614,7 +1619,8 @@ Production-runtime extras, only if you'll exercise the Configure Features sectio
 ```bash
 # Run from: AgentSmith root
 source .venv/bin/activate   # activate the venv created in the Install & Start section Prerequisites
-pip install psycopg2-binary redis temporalio langgraph-checkpoint-postgres cryptography
+pip install --require-hashes -r requirements.lock            # psycopg2-binary, redis, temporalio, cryptography
+pip install --require-hashes -r requirements-pipeline.lock   # langgraph-checkpoint-postgres (needs libpq on this machine)
 ```
 
 **Standing infra:** if Docker is available, `agentsmith dashboard start` manages a

@@ -1,5 +1,5 @@
 """
-multi_agent_system.py — LangGraph ≥0.2 multi-agent pipeline with HITL.
+multi_agent_system.py — LangGraph ≥1.2 multi-agent pipeline with HITL.
 
 Graph topology:
   Architect → Developer → Validator
@@ -12,10 +12,8 @@ HITL interrupt: inserted after Validator FAIL on revision 2.
 All nodes emit OTel spans to Phoenix.
 State is a TypedDict — no persistent DB required for dev mode.
 
-Requires:
-    langgraph>=0.2
-    langchain-core
-    langchain-anthropic or langchain-openai
+Requires requirements-pipeline.lock (langgraph>=1.2,<2.0 and LangChain 1.x):
+    pip install --require-hashes -r requirements-pipeline.lock
 """
 
 from __future__ import annotations
@@ -40,6 +38,12 @@ except ImportError:
     # (framework G6), which a flat agentsmith/ path can no longer satisfy.
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from agentsmith.environment import get_environment
+
+# What a missing pipeline package tells the user: the command that installs the pipeline's
+# hashed lock into this interpreter (`_shared.lock_install`).
+from _shared import lock_install
+
+PIPELINE_INSTALL = lock_install("requirements-pipeline.lock")
 
 # Guard import
 try:
@@ -422,14 +426,32 @@ def _get_checkpointer() -> Any:
                 "Note: production agent runs should use "
                 "agentsmith/worker.py + Temporal, not this LangGraph dev/hybrid path."
             )
+        # psycopg on its own: it can be installed and still fail to import, when libpq is
+        # missing ("no pq wrapper available") or PSYCOPG_IMPL asks for a build the lock does
+        # not hold. Reinstalling the lock cannot fix either, so only a psycopg that is not
+        # installed at all gets the install command (.agent-rfc/reviews/release-4-1-0.md,
+        # Passes 14-17).
         try:
-            from langgraph.checkpoint.postgres import PostgresSaver
             from psycopg import Connection
             from psycopg.rows import dict_row
         except ImportError as exc:
+            if exc.name == "psycopg":
+                raise RuntimeError(
+                    "psycopg is required for staging/production (the optional developer pipeline). "
+                    f"Run: {PIPELINE_INSTALL}"
+                ) from exc
             raise RuntimeError(
-                "langgraph-checkpoint-postgres is required for staging/production. "
-                "Run: pip install langgraph-checkpoint-postgres"
+                "psycopg is installed but could not load: reinstalling the lock will not fix that. "
+                "It needs libpq, the PostgreSQL client library, where it can find it "
+                "(https://www.psycopg.org/psycopg3/docs/basic/install.html); if PSYCOPG_IMPL is set, "
+                f"it must name a build that is installed. psycopg said: {exc}"
+            ) from exc
+        try:
+            from langgraph.checkpoint.postgres import PostgresSaver
+        except ImportError as exc:
+            raise RuntimeError(
+                "langgraph-checkpoint-postgres>=3.2,<4.0 is required for staging/production "
+                f"(the optional developer pipeline). Run: {PIPELINE_INSTALL}"
             ) from exc
 
         # NOTE: PostgresSaver.from_conn_string() is a @contextmanager generator —
@@ -461,7 +483,8 @@ def _get_checkpointer() -> Any:
 def build_graph(with_hitl_interrupt: bool = True) -> Any:
     if not LANGGRAPH_AVAILABLE:
         raise ImportError(
-            "langgraph >=0.2 is required. Run: pip install 'langgraph>=0.2'"
+            "langgraph>=1.2,<2.0 is required (the optional developer pipeline). "
+            f"Run: {PIPELINE_INSTALL}"
         )
 
     builder = StateGraph(AgentState)

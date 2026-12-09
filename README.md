@@ -36,7 +36,7 @@ from its first commit.
 A governed repository points at a **provider**, not at AgentSmith's files, so the coupling is to a
 published contract rather than to a file layout — see *How a repository is governed* below.
 
-**Where AgentSmith stands (2026-12-05).**
+**Where AgentSmith stands (2026-12-09).**
 
 - **Latest release:** 4.0.1 (2026-11-07). **4.1.0** is in its release PR on this date and is not cut until that PR is merged and tagged; [CHANGELOG.md](CHANGELOG.md) has its section.
 - **In 4.1.0:** the opt-in `dubai-gov` compliance profile (a preview); the sovereign build side (the CI runner as a setting, and a reference example on local models); fewer tokens per coding session, with each commit recording its agent and spend; OpenTelemetry GenAI names; the OWASP Agentic Top 10 in evidence packs; a trajectory eval suite; the security controls `SEC-CIAGENT-001` and `SEC-HITL-002`.
