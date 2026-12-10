@@ -645,7 +645,8 @@ carries `"owasp_agentic": []`. Introduced in 4.1.0 with the tags. Found re-runni
 
 `scripts/security/report.py`'s agentic page lists only the controls that ran. A `--mode smoke` pack runs three
 (`SEC-AUDIT-001`, `SEC-PII-001`, `SEC-PII-002`), so nine of the ten entries read "not covered by any control",
-though `docs/security-framework-map.md` names controls for eight of those nine (all but ASI07). The page should say a control was not in
+where the full registry leaves four untagged (ASI03, ASI04, ASI05, ASI07): five entries a control covers in part
+read as covered by none. The page should say a control was not in
 this run, not that none exists (`aggregates-name-their-scope`). Introduced in 4.1.0. **Fix:** take the tags from the
 whole registry and mark controls outside the run as "not run in this mode". **Trigger:** with `AGENTIC-1`.
 
