@@ -2499,7 +2499,8 @@
    "type": "design",
    "status": "active",
    "scope": [
-    "scripts/check_tenant_upgrade.sh"
+    "scripts/check_tenant_upgrade.sh",
+    "CHANGELOG.md"
    ],
    "scope_unmatched": []
   },
@@ -6274,6 +6275,14 @@
     ],
     [
      2,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     4,
      0
     ]
    ],

@@ -2,6 +2,7 @@
 status: active
 scope:
   - scripts/check_tenant_upgrade.sh
+  - CHANGELOG.md
 ---
 # The upgrade check ends where the sync workflow ends: nothing to sync
 
@@ -44,7 +45,7 @@ tenant on the newest release makes, and `Self-Test` already ran that upgrade on 
 - P13 applies — `scripts/check_tenant_upgrade.sh` skips the commit and CI gate only when there is no commit to make and the version has not moved; any staged change still goes through both.
 - P14 applies — `.agent-rfc/fixtures/trace_graph.json` is rebuilt for this design and its review; `.agent-rfc/fixtures/knowledge_graph.json` gains this design's and its review's nodes (`agentsmith gate kg check`).
 - P15 applies — `scripts/check_tenant_upgrade.sh` says "nothing to sync" instead of "refused", so the log reads as what happened.
-- P16 applies — `CHANGELOG.md` is not touched: the check is AgentSmith's own CI, not tenant-facing; reverting is reverting this commit.
+- P16 applies — `CHANGELOG.md` names the change under Unreleased (the process gate requires it for `scripts/`); reverting is reverting this commit.
 
 ## Deviations
 
