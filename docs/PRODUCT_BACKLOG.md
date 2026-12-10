@@ -11,13 +11,13 @@
 > install works for anyone", on the strength of a 200 and a checksum. Run from scratch, a stranger's first commit
 > was refused.
 
-## Current state (2026-12-05)
+## Current state (2026-12-10)
 
-**v4.0.1 is still the latest release. 4.1.0 is not cut yet: the release PR is next.** The plan of 2026-11-23 (4.1.0
+**v4.1.0 is the latest release**, tagged on 2026-12-10 after #129 merged by rebase. The plan of 2026-11-23 (4.1.0
 with the invariants build, and Stage 2 on owned hardware) missed its Wednesday 25 November target: a weekly usage
 limit stopped the work on 24 November. On 29 November the owner chose to cut 4.1.0 from the work that is green and
 to move the rest to 4.2.0.
-- **4.1.0 is:** `main` as of `3875798` (2026-12-05), plus the release PR.
+- **4.1.0 is:** `main` at `a374fad`: `main` as of `3875798` (2026-12-05) plus the release PR (#129).
 - **Moved to 4.2.0:** the invariants build (#121's PR-2 to PR-4) and the `approval-binding` design (an approval counts
   only when it is new and names what it unlocks). The `invariants-not-instances` design stays `status: active` until
   that build lands, so the stop hook still flags uncommitted work under its scope (`scripts/test/**` among it).
@@ -35,9 +35,10 @@ to move the rest to 4.2.0.
 - #127 (5 Dec): the six Dependabot patch and minor bumps (#96, #97, #98, #99, #102, #105) in one gated PR on current
   `main`; the six are closed as superseded. Its independent review found 0 blockers, 1 minor and 2 nits, all fixed.
 - #128 (5 Dec): six shipped designs marked `status: done` (they had stayed `active` and held the stop hook).
+- #129 (10 Dec): the 4.1.0 release, reviewed in 20 passes to a clean sign-off; tagged `v4.1.0`.
 
-**Open pull requests:** only the Dependabot majors (#92–#95, #100, #101, #103, #104, #106). They wait until after the
-cut. #92 is a 0.x minor bump, treated as a major.
+**Open pull requests:** only the Dependabot majors (#92–#95, #100, #101, #103, #104, #106). They waited for the cut, which
+has happened, and are next. #92 is a 0.x minor bump, treated as a major.
 
 **Then, in the owner's order (2026-11-29, updated 2026-12-05):**
 1. Counsel's licence and IP text, if it has arrived. It does not hold the cut.
@@ -294,8 +295,8 @@ Each was checked absent from the code on 2026-11-03.
 7. **GenAI names are optional beside `llm.*`.** Emitted since 4.1.0, pinned to a development commit of `open-telemetry/semantic-conventions-genai`. **Trigger:** upstream marks them stable, then a telemetry contract version 2 makes them required.
 8. **EU AI Act Article 50 and Article 19: part done.** Mapped in `docs/security-framework-map.md`, dates confirmed in
    Regulation (EU) 2026/1744. Every gateway completion now carries an Article 50(2) mark (`provenance`, `agentsmith/compliance.py`),
-   on or off the profile. Still open: a tenant has it only from the next release, and each application must pass the mark to its
-   users (`marking_headers`). Marking is due by 2 December 2026 for systems already on the market. For Article 19, the profile
+   on or off the profile, and tenants have it from 4.1.0. Still open: each application must pass the mark to its
+   users (`marking_headers`). Marking was due by 2 December 2026 for systems already on the market. For Article 19, the profile
    declares `retention_days` and `agentsmith ops purge` applies it to run history, but that obligation is attested and no gate
    reads the period. **Fix:** a declared retention period the gate reads. *After launch.*
 9. **Trajectory evals stop short of approvals and CI.** The `trajectory` suite grades a run's tool calls (order, required, forbidden, count). Still open: "approved before", which needs human decisions on spans, and a template CI job that runs the suite. **Trigger:** a tenant with a trajectory dataset.
@@ -630,6 +631,23 @@ installs `arize-phoenix`: Phoenix is a server, run by `agentsmith dashboard star
 doctor reports a failure on an install that is correct. Present in `v4.0.1`. The 4.1.0 review (Pass 11) changed only
 the hint, which now says Phoenix is a server. **Fix:** check that Phoenix answers on its endpoint instead of importing
 it. **Trigger:** the next change to `verify_system.py`'s package checks, or a report of the false failure.
+
+### `AGENTIC-1` `agentsmith security check` reports no OWASP Agentic tags (2026-12-10)
+
+`fixtures/security/control_registry.json` tags controls with `owasp_agentic` (`SEC-PROMPT-001` → `ASI01`), and the
+evidence pack reads them, but `scripts/security_port.py` drops the tag twice: `_row` builds each result's
+`frameworks` without it, and a tenant's own controls are copied without it. So every row the security port answers
+carries `"owasp_agentic": []`. Introduced in 4.1.0 with the tags. Found re-running the demo script's Ch 6 against
+4.1.0. **Fix:** pass `owasp_agentic` in both places, with a test that a tagged control's row keeps its tag.
+**Trigger:** next change to the security port; before the demo is recorded.
+
+### `AGENTIC-2` A smoke evidence pack says agentic entries are "not covered by any control" (2026-12-10)
+
+`scripts/security/report.py`'s agentic page lists only the controls that ran. A `--mode smoke` pack runs three
+(`SEC-AUDIT-001`, `SEC-PII-001`, `SEC-PII-002`), so nine of the ten entries read "not covered by any control",
+though `docs/security-framework-map.md` names controls for eight of those nine (all but ASI07). The page should say a control was not in
+this run, not that none exists (`aggregates-name-their-scope`). Introduced in 4.1.0. **Fix:** take the tags from the
+whole registry and mark controls outside the run as "not run in this mode". **Trigger:** with `AGENTIC-1`.
 
 ### Compliance gap status boards (pointers, not copies)
 

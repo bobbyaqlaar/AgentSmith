@@ -93,6 +93,11 @@ version table being consulted.
   `agentsmith-sync.yml` does, when a tenant of the last release is already current with the commit. It failed every
   commit after a release that changed nothing tenant-facing, reporting "the sync commit was refused". An empty sync
   still fails when the version has moved, since the pin must then change.
+- `docs/security-framework-map.md` says what 4.1.0 gives for the EU AI Act: Article 50 has a first step (it said
+  "nothing", above the rows that mark 50(1) and 50(2) partial); a run records its commit when given `APP_COMMIT`;
+  Article 19 is partial on a compliance profile, which declares `retention_days`. The README and backlog name 4.1.0 as
+  the latest release. Two 4.1.0 defects are filed: the security port drops the OWASP Agentic tags (`AGENTIC-1`), and
+  a smoke evidence pack calls agentic entries uncovered when their controls did not run (`AGENTIC-2`).
 
 ## [4.1.0] — 2026-12-09
 

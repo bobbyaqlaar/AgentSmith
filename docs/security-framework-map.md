@@ -232,19 +232,19 @@ published 24 July 2026 and in force 27 July 2026, read on 2026-11-05.
 | High-risk, Article 6(1) and Annex I | 2 August 2028 |
 
 **These rows say what AgentSmith gives you evidence for, not that a duty is met.** A control passing here is not a conformity
-assessment. Article 50 is already in force and AgentSmith provides nothing for it.
+assessment. Article 50 is already in force, and AgentSmith gives only a first step for it (50(1) and 50(2) below).
 
 | Article | Duty | Current | What AgentSmith gives you | What is yours, or missing |
 |---|---|---|---|---|
 | 9 | Risk management | **Partial** | A risk register checked for shape (`SEC-RISK-001`); the entries are yours | The system across the lifecycle, and whether the entries are true |
 | 10 | Data governance | **Not covered** | Fairness suites test outputs (`SEC-EVAL-002`) | Training, validation and test data are the application's |
 | 11, Annex IV | Technical documentation | **Partial** | Designs, reviews and evidence packs, tied to commits | Written by hand, not generated; nothing produces Annex IV as such |
-| 12 | Record-keeping | **Partial** | The telemetry contract and a tamper-evident audit log (`SEC-AUDIT-001`). Append-only is a declared gap in the harness (`SEC-AUDIT-002`) | A new repository starts with no emitter, so nothing is recorded until you declare one. A run does not record its commit |
+| 12 | Record-keeping | **Partial** | The telemetry contract and a tamper-evident audit log (`SEC-AUDIT-001`). Append-only is a declared gap in the harness (`SEC-AUDIT-002`) | A new repository starts with no emitter, so nothing is recorded until you declare one. A run records its commit only when the app is given `APP_COMMIT` (the deploy templates set it) |
 | 13 | Information for deployers | **Partial** | The widget shows run status and a trace link | Instructions for use are yours. No explanation keyed by run |
 | 14 | Human oversight | **Partial** | A durable human gate (`SEC-HITL-001`); a declared list of actions needing one (`SEC-AGENCY-001`). Who decided is recorded on a compliance profile only (`SEC-HITL-002`) | A stop control, which Article 14(4)(e) names, exists on a compliance profile only. The manifest is not checked against the workflow |
 | 15 | Accuracy, robustness, cybersecurity | **Partial** | Eval gates, the red-team suite and prompt guard | Declaring accuracy levels, and resilience testing beyond these suites |
 | 17 | Quality management | **Partial** | The process gate records design, review and sign-off for each change | The organisation's system, of which this is one input |
-| 19 | Keeping logs at least six months | **Not covered** | Nothing | Nothing sets or checks a retention period |
+| 19 | Keeping logs at least six months | **Partial**, on a compliance profile | The `dubai-gov` profile declares `retention_days` per store, and `agentsmith ops purge` applies the run-history period | Nothing checks that a declared period is at least six months; off a profile nothing declares one |
 | 50(1) | Telling people they are dealing with AI | **Partial** | `CompletionResult.ai_generated`, and a signed obligation on a compliance profile (`OB-AI-DISCLOSURE`) | The application's interface; no gate reads it |
 | 50(2) | Machine-readable marking of generated content | **Partial** | Every completion carries a signed machine-readable mark (`CompletionResult.provenance`) | Passing it on with the content is the application's, and marks inside images or audio are not covered |
 | 72 | Post-market monitoring | **Partial** | The Ops portal shows runs, failures and traces | No plan, no production drift measurement |
