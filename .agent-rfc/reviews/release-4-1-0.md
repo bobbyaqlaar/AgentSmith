@@ -353,6 +353,27 @@ under the owner's scope rule. Checked and held:
 (The CHANGELOG line numbers cited in Passes 4–6 are as of Pass 8's fix, after the restored `## [Unreleased]` moved
 them down by 2.)
 
+## Pass 19 — findings: 1
+
+From CI on `4ccbe7e` (PR #129, Python runtime behaviour tests): the commit's own change, which the local runs could not see.
+
+1. `gate-integrity`, `search-before-writing` (medium) — **`test_lock_install.py` hand-rolled a script loader.**
+   `test_paths_with_spaces_survive_the_shell` loaded a copy of `_shared.py` through `importlib.util.spec_from_file_location`;
+   `scripts/test/test_security_registry.py::test_scripts_has_exactly_one_script_loader` allows that call only in
+   `_shared.py`. Every local full-suite run passed that test because it lists files with `git ls-files`, and the new test
+   was untracked until the commit: the same blind spot as the trace-graph test, which the record had put down to that
+   cause without asking what else it hid. Fixed: the test patches `_shared.__file__` (which `lock_install` reads when
+   called) and `sys.executable` to paths with spaces, so no second loader exists. Removing `shlex.quote` from the lock
+   path fails it, as does removing it from the interpreter. The suite now runs with every change staged.
+
+## Pass 20 — findings: 0
+
+A read of the Pass 19 diff (this session, Opus 5.5; the change is one test and Markdown): the test still reaches the real
+`lock_install` from a path with spaces, and the lock exists there, so the quoted-path branch runs, not the bare-name
+one. `git grep spec_from_file_location -- scripts` finds only `_shared.py` and the registry test, which names it in a
+docstring and a string and does not call it. Of the tests that list tracked files, the two the untracked runs hid
+(the registry and trace-graph tests) both pass with every change staged.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — the install command both scripts print is one helper (`scripts/_shared.py`'s `lock_install`); each pipeline message's range repeats `requirements-pipeline.txt`'s, and the worker image and the extras repeat `requirements.txt`'s ranges, copies that cannot be removed: `test_multi_agent_system_guard.py` and `test_requirement_ranges.py` parse the other side and pin them (`pin-unremovable-duplicates`); a range test written in Pass 10 is folded into `test_requirement_ranges.py`, which already did that job (`search-before-writing`); `verify_system.py`'s hints are checked against the locks themselves.
@@ -446,11 +467,14 @@ What CI will see: this working tree, with the three new tests, as one commit on 
 The commit gate refused the first attempt at that commit, on two things in this record no review pass had caught: Group 6
 marked both `checked` and `gap` (the gate takes exactly one), and the `KG query:` line carried its explanation after
 the hash. Group 6 now declares the gap and says what else was checked; the explanation is on its own line above the hash.
+After Pass 19's fix (`test_lock_install.py`, this record, the design, the trace-graph fixture), the full suite
+(`python -m pytest -q`, serial, Python 3.14.6, 2026-12-10) with every change staged, so tests that list tracked files
+see what CI sees: 3573 passed, 22 skipped, 1 failed (27 min 41 s): `test_the_committed_graph_is_what_the_tree_builds`, because `.agent-rfc/reviews/invariants-not-instances.md` gained Pass 30 (the stop gate asked for it: that design covers `scripts/test/**`) after the graph was built. Rebuilt, it and `scripts/test/test_trace_graph.py` pass.
 Not run here: the release install from built assets (`scripts/check_release_install.sh` runs in CI after the tag),
 the Postgres-backed compliance tests, and the portal's `npm test` (the portal is unchanged).
 
 Levers reviewed: `docs-match-behaviour`, `two-owners-two-cadences`, `runnable-docs`, `gate-integrity`, `grep-for-siblings`, `backlog-discipline`, `supply-chain-is-pinned`, `pin-unremovable-duplicates`, `test-the-contract`, `search-before-writing`, `test-that-cannot-fail`, `screens-tell-the-truth`.
 
-The KG query below is `agentsmith gate kg impact --staged` over the Pass 4–18 changes as one commit on `78f8a89`; besides the 18 changed files it names 49 that import `scripts/_shared.py`, `scripts/multi_agent_system.py` or `scripts/verify_system.py`: the change to `_shared.py` adds one function (`lock_install`) and two standard-library imports and changes nothing they call, and every test among them runs in the full suite.
+The KG query below is `agentsmith gate kg impact --staged` for this commit, Pass 19 on `4ccbe7e`: `test_lock_install.py`, this record, the design, the trace-graph fixture and Pass 30 of `.agent-rfc/reviews/invariants-not-instances.md`. The Pass 4–18 commit's query was `kg:7d529951416b`.
 
-KG query: kg:7d529951416b
+KG query: kg:00ead35a0264

@@ -77,6 +77,9 @@ v4.0.1 is still the latest release, and `install-ai-stack.sh` and `pyproject.tom
   that says so, names libpq and `PSYCOPG_IMPL`, points to psycopg's install guide and quotes psycopg's error; a missing
   checkpointer gets the install command (Passes 14-17). `test_multi_agent_system_guard.py` holds all three. The manual's two blocks say the checkpointer needs libpq. Bundling a
   binary psycopg in the lock would change a dependency, so it is filed as `PG-1`.
+- **One script loader (review Pass 19):** CI found that `test_lock_install.py` loaded a copy of `_shared.py` itself,
+  which `test_security_registry.py` forbids outside `_shared.py`. The spaced-path test now patches `_shared.__file__`
+  and `sys.executable` instead. Local suite runs stage every change first, as CI's checkout has them.
 - **Not in this change:** the tag `v4.1.0`, the push, the PR and the merge. Those need the owner's go-ahead.
 
 ## Pillars

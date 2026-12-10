@@ -4052,6 +4052,10 @@
     [
      29,
      0
+    ],
+    [
+     30,
+     0
     ]
    ],
    "signoff": true
@@ -5292,6 +5296,14 @@
     ],
     [
      18,
+     0
+    ],
+    [
+     19,
+     1
+    ],
+    [
+     20,
      0
     ]
    ],
@@ -10306,7 +10318,7 @@
   {
    "id": "scripts/test/test_lock_install.py",
    "type": "test",
-   "loc": 63,
+   "loc": 59,
    "in_kg": true,
    "symbols": 4
   },
