@@ -86,10 +86,14 @@ OWASP_AGENTIC = {
 }
 
 
-def _render_agentic(controls: list[ControlSpec], by_id: dict[str, ControlResult]) -> str:
+def _render_agentic(controls: list[ControlSpec], by_id: dict[str, ControlResult], mode: str | None = None) -> str:
+    # `controls` is the whole registry, not the controls this run examined: an entry is "not covered by any control"
+    # only when no control carries its tag, and a tagged control this run skipped reads "not run".
     lines = ["# OWASP Top 10 for Agentic Applications", "",
              "Tagged from docs/security-framework-map.md: a control counts only where the map says it covers the "
              "entry at least in part.", "",
+             f"Mode: `{mode or 'unrecorded'}`. A control marked \"not run\" was not examined in this run; that is "
+             "not a finding about the entry.", "",
              "| Entry | Control ID | Registry | Result | Message |", "|---|---|---|---|---|"]
     for entry, title in OWASP_AGENTIC.items():
         tagged = [c for c in controls if entry in c.frameworks.owasp_agentic]
@@ -150,8 +154,12 @@ def write_evidence_pack(
     results: list[ControlResult],
     framework: str | None = None,
     mode: str | None = None,
+    registry: list[ControlSpec] | None = None,
 ) -> None:
     """Write the auditor-facing pack.
+
+    `registry` is every control, when `controls` is fewer (a smoke run, or a check asked about some controls). The
+    agentic page is built from it, so an entry whose controls did not run reads "not run", not "not covered".
 
     `mode` is recorded because `smoke` narrows the registry to three controls
     before anything runs. Without it the pack is indistinguishable from a full
@@ -238,7 +246,8 @@ def write_evidence_pack(
     )
 
     # All ten, whatever the filter: a filtered pack still shows which entries no control covers.
-    (out_dir / "owasp_agentic_top10.md").write_text(_render_agentic(controls, by_id), encoding="utf-8")
+    (out_dir / "owasp_agentic_top10.md").write_text(
+        _render_agentic(registry if registry is not None else controls, by_id, mode), encoding="utf-8")
 
     iso_controls = [c for c in controls if c.frameworks.iso42001]
     if framework == "iso42001":

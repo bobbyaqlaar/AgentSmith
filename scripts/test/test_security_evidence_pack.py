@@ -146,6 +146,36 @@ def test_the_agentic_page_lists_all_ten_and_says_which_no_control_covers(tmp_pat
     assert "| ASI01 Agent Goal Hijack | `SEC-PROMPT-001` |" in text
 
 
+def test_a_smoke_pack_says_not_run_where_it_skipped_a_covering_control(tmp_path: Path) -> None:
+    # AGENTIC-2: smoke examines three controls. An entry whose controls it skipped is not uncovered.
+    registry = _registry_controls()
+    ran = [c for c in registry if c.id in {"SEC-PII-001", "SEC-PII-002", "SEC-AUDIT-001"}]
+    out = tmp_path / "evidence"
+    write_evidence_pack(out, ran, _sample_results(ran), mode="smoke", registry=registry)
+    text = (out / "owasp_agentic_top10.md").read_text(encoding="utf-8")
+    assert "Mode: `smoke`" in text
+    uncovered = sorted(line.split()[1] for line in text.splitlines() if "not covered by any control" in line)
+    assert uncovered == ["ASI03", "ASI04", "ASI05", "ASI07"]
+    assert "| ASI01 Agent Goal Hijack | `SEC-PROMPT-001` | met | not run |" in text
+
+
+def test_the_harness_gives_a_smoke_pack_the_whole_registry(tmp_path: Path) -> None:
+    import os
+    import subprocess
+    import sys
+
+    out = tmp_path / "evidence"
+    done = subprocess.run(
+        [sys.executable, str(REPO / "scripts" / "run-security-checks.py"),
+         "--mode", "smoke", "--evidence-pack", str(out)],
+        cwd=REPO, env={**os.environ, "MODERATION_HOOK": "optional"}, capture_output=True, text=True, check=False,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    text = (out / "owasp_agentic_top10.md").read_text(encoding="utf-8")
+    uncovered = sorted(line.split()[1] for line in text.splitlines() if "not covered by any control" in line)
+    assert uncovered == ["ASI03", "ASI04", "ASI05", "ASI07"]
+
+
 def test_the_agentic_filter_scopes_the_page_and_still_lists_all_ten(tmp_path: Path) -> None:
     controls = _registry_controls()
     out = tmp_path / "evidence"

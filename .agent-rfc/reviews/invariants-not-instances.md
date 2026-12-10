@@ -487,6 +487,18 @@ distribution fails it. Its expected values come from the lock files, not from th
 staged before the suite ran (rule 11). Nothing in this design needs a change. If PR #142 is rebased onto this, its
 Pass 31 becomes Pass 32. The `KG query:` line below names that change's scope, as the commit gate requires; it was `kg:00ead35a0264`.
 
+## Pass 32 — findings: 0
+
+A check of this design against `.agent-rfc/designs/agentic-tags-reach-every-report.md`, which adds
+`scripts/test/test_security_port_agentic.py` and two tests to `scripts/test/test_security_evidence_pack.py`, in this
+design's scope (`scripts/test/**`). The tests assert the invariant, not the reported instance: every tag the registry
+declares reaches the port's answer (checked on `SEC-PROMPT-001` and on a tenant control the test writes), and an
+entry reads "not covered by any control" only when no registry control carries its tag, on a full pack, a smoke pack
+and the harness's own smoke run. Each of the six changes was removed by hand and a named test failed. The new test
+file was staged before any suite ran, per rule 11. Nothing in this design needs a change. The `KG query:` line below
+names that change's scope, as the commit gate requires; Pass 31's was `kg:4074d38eb7b3`. This was Pass 31 before
+PR #142 was rebased onto `ecc2ad4` (DEP-1), which took that number.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one transition function for hook, CI and sweep; one approval matcher (`_bound`, `_cited`); one test-id resolver (`test_id_resolves`, B2); one pytest-command predicate.
@@ -513,4 +525,4 @@ Gates run: the gate's design check (`active_designs`: no errors); `verify_system
 
 Levers reviewed: `fix-the-class-not-the-case`, `independent-oracle`, `generated-not-reported`, `judge-the-ends`, `rebuild-dont-add`, `each-entry-mutated`, `collected-and-counted`, `claim-names-its-test`, `grep-for-siblings`, `gate-integrity`, `identity-not-label`, `outage-is-not-a-finding`
 
-KG query: kg:4074d38eb7b3
+KG query: kg:eea5b5a0ef34

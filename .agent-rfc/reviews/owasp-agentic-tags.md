@@ -16,6 +16,24 @@ Against `docs/review-levers.md`, with five hand mutants.
 - Security registry, evidence-pack, contract and first-run suites: 87 passed.
 - Four hand mutants, all caught: a not-covered entry tagged; a covered entry untagged; uncovered entries left out of the page; the loader dropping the tag.
 
+## Pass 3 — findings: 2
+
+A check of this design against `.agent-rfc/designs/agentic-tags-reach-every-report.md` (reviewed in
+`.agent-rfc/reviews/agentic-tags-reach-every-report.md`), which edits `scripts/run-security-checks.py`,
+`scripts/security/report.py` and `scripts/test/test_security_evidence_pack.py`, in this design's scope. Both findings
+are this design's, shipped in 4.1.0, and are fixed by that change:
+
+1. `test-the-contract` — **The tags stopped at the registry.** Pass 2's loader mutant covered `load_control_registry`,
+   but `scripts/security_port.py` rebuilt each result row, each tenant control and its own evidence pack without
+   `owasp_agentic`, so `agentsmith security check` answered `[]` on every row. Nothing tested the port's answer.
+2. `aggregates-name-their-scope` — **The page judged coverage from the controls that ran.** Pass 2 checked the page on
+   the full registry only; a smoke pack marked nine entries "not covered by any control". The page is now built from
+   the whole registry, states its mode, and calls a skipped control "not run".
+
+The design's claim that the evidence pack grades the OWASP Agentic Top 10 now holds for a tenant's pack and a smoke
+pack too. The KG query below now names that change's scope, as the commit gate requires of each record a commit
+cites; this design's own was `kg:29a34a6a6e03`.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — the map is the one source; the registry follows it under test.
@@ -33,4 +51,4 @@ Gates run: the security suites; ruff; mypy; the process gate against the commit.
 
 Levers reviewed: `single-source-of-truth`, `declared-vs-enforced`, `failure-is-not-a-result`.
 
-KG query: kg:29a34a6a6e03
+KG query: kg:eea5b5a0ef34

@@ -108,6 +108,7 @@ def main(argv: list[str] | None = None) -> int:
         _tenant_security_dir(_tenant_root()) / "control_registry.json",
     )
 
+    registry = list(controls)  # the evidence pack's agentic page lists what smoke leaves out as not run
     if args.mode == "smoke":
         allow = {"SEC-PII-001", "SEC-PII-002", "SEC-AUDIT-001"}
         controls = [c for c in controls if c.id in allow]
@@ -174,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.evidence_pack:
         write_evidence_pack(
-            args.evidence_pack, controls, results, args.framework, args.mode
+            args.evidence_pack, controls, results, args.framework, args.mode, registry=registry
         )
 
     # Report to stdout, always. This exited silently with a bare status code:
