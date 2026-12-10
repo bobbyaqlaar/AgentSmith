@@ -54,6 +54,7 @@ with_old() { PATH="$work/bin-old:$PATH" AGENTSMITH_DIR="$work/old" PYTHONPATH="$
 with_new() { PATH="$work/bin-new:$PATH" AGENTSMITH_DIR="$work/new" PYTHONPATH="$work/new" "$@"; }
 printed_commit() { grep -E '^ *git add ' "$1" | tail -1; }
 released="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$work/new/pyproject.toml" | head -n 1)"
+previous_version="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$work/old/pyproject.toml" | head -n 1)"
 
 # A port that answers "no" is fine on an untouched scaffold. One that cannot answer is not.
 answers() { # <port label> <log>
@@ -92,13 +93,23 @@ assert providers["security"].get("emitter") == "none", "the telemetry emitter"
 PY
   fi
 
-  step "$name: the sync commit goes through its gates, as the workflow makes it"
   git add -A
-  with_new git commit -q -m "chore(framework): sync AgentSmith candidate" \
-    -m "Design: .agent-rfc/designs/adoption.md" -m "Review: n/a: framework sync candidate" > "$work/$name.commit" 2>&1 \
-    || { cat "$work/$name.commit" >&2; fail "$name: the sync commit was refused"; }
-  with_new bash .githooks/process-gate ci --base HEAD~1 --head HEAD </dev/null > "$work/$name.ci" 2>&1 \
-    || { cat "$work/$name.ci" >&2; fail "$name: the gate refused it in CI"; }
+  if git diff --cached --quiet; then
+    # agentsmith-sync.yml ends here too ("nothing to sync"): after a release, a commit that
+    # changes nothing a tenant holds leaves a tenant of that release current. The pin and
+    # the declarations above were still checked, and the ports and second sync below run.
+    # Only when the version is the same: a newer one moves the pin, so the sync must write it.
+    [ "$previous_version" = "$released" ] \
+      || fail "$name: sync wrote nothing, though the pin moves from $previous_version to $released"
+    step "$name: nothing to sync, as the workflow says: $previous is already current with this commit"
+  else
+    step "$name: the sync commit goes through its gates, as the workflow makes it"
+    with_new git commit -q -m "chore(framework): sync AgentSmith candidate" \
+      -m "Design: .agent-rfc/designs/adoption.md" -m "Review: n/a: framework sync candidate" > "$work/$name.commit" 2>&1 \
+      || { cat "$work/$name.commit" >&2; fail "$name: the sync commit was refused"; }
+    with_new bash .githooks/process-gate ci --base HEAD~1 --head HEAD </dev/null > "$work/$name.ci" 2>&1 \
+      || { cat "$work/$name.ci" >&2; fail "$name: the gate refused it in CI"; }
+  fi
 
   step "$name: its ports still answer"
   with_new bash .githooks/process-gate rules check </dev/null > "$work/$name.rules" 2>&1 \

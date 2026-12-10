@@ -2495,6 +2495,15 @@
    "scope_unmatched": []
   },
   {
+   "id": ".agent-rfc/designs/upgrade-check-nothing-to-sync.md",
+   "type": "design",
+   "status": "active",
+   "scope": [
+    "scripts/check_tenant_upgrade.sh"
+   ],
+   "scope_unmatched": []
+  },
+  {
    "id": ".agent-rfc/designs/vacuous-sweep-guards.md",
    "type": "design",
    "status": "done",
@@ -6256,6 +6265,21 @@
    "signoff": true
   },
   {
+   "id": ".agent-rfc/reviews/upgrade-check-nothing-to-sync.md",
+   "type": "review",
+   "passes": [
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     0
+    ]
+   ],
+   "signoff": true
+  },
+  {
    "id": ".agent-rfc/reviews/vacuous-sweep-guards.md",
    "type": "review",
    "passes": [
@@ -9457,7 +9481,7 @@
   {
    "id": "scripts/check_tenant_upgrade.sh",
    "type": "file",
-   "loc": 140,
+   "loc": 151,
    "in_kg": false,
    "symbols": 0
   },
@@ -11126,7 +11150,7 @@
    "to": ".agent-rfc/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 316
+   "resolves": 318
   },
   {
    "from": "REQ-B7",
@@ -21676,8 +21700,8 @@
    "file": 297,
    "test": 235,
    "requirement": 65,
-   "design": 150,
-   "review": 160
+   "design": 151,
+   "review": 161
   },
   "edges": {
    "imports:derived": 1257,
@@ -21722,7 +21746,7 @@
    },
    "REQ-B6": {
     "title": "Explainability",
-    "evidence_files": 316,
+    "evidence_files": 318,
     "designs": null,
     "code_files": 0,
     "tests": 0
