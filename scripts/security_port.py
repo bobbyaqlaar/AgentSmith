@@ -97,7 +97,7 @@ def registry(root: Path) -> tuple[list, set[str], str]:
         controls.append(ControlSpec(
             id=row.id, title=row.title, status=row.status, owner=row.owner,
             frameworks=FrameworkTags(owasp=list(fw.owasp), nist=list(fw.nist), atlas=list(fw.atlas),
-                                     iso42001=list(fw.iso42001)),
+                                     iso42001=list(fw.iso42001), owasp_agentic=list(fw.owasp_agentic)),
             runner="tenant_suite", check_type="unit", mechanism=row.mechanism, suite=row.suite,
             subject="repository"))
     return controls, clashes, ""
@@ -108,7 +108,7 @@ def _row(control: Any, result: str, message: str, evidence: Optional[dict] = Non
     return gm.ControlRow(id=control.id, title=control.title, subject=control.subject, result=result,
                          message=message, evidence={str(k): str(v) for k, v in (evidence or {}).items()},
                          frameworks=gm.ControlFrameworks(owasp=fw.owasp, nist=fw.nist, atlas=fw.atlas,
-                                                         iso42001=fw.iso42001))
+                                                         iso42001=fw.iso42001, owasp_agentic=fw.owasp_agentic))
 
 
 def _checked(control: Any, ctx: dict) -> gm.ControlRow:
@@ -180,11 +180,14 @@ def evidence_pack(root: Path, directory: str, result: gm.SecurityResult) -> None
     out = Path(directory) if Path(directory).is_absolute() else root / directory
     controls = [ControlSpec(id=r.id, title=r.title, status="met", owner="shared",
                             frameworks=FrameworkTags(owasp=r.frameworks.owasp, nist=r.frameworks.nist,
-                                                     atlas=r.frameworks.atlas, iso42001=r.frameworks.iso42001),
+                                                     atlas=r.frameworks.atlas, iso42001=r.frameworks.iso42001,
+                                                     owasp_agentic=r.frameworks.owasp_agentic),
                             runner="", check_type="static", mechanism="", subject=r.subject)
                 for r in result.controls]
     results = [ControlResult(r.id, r.result, r.message, r.evidence) for r in result.controls]  # type: ignore[arg-type]
-    write_evidence_pack(out, controls, results, None, "contract")
+    # The whole registry, so a check narrowed to some controls lists the others as not run, not as uncovered.
+    everything, _, unreadable = registry(root)
+    write_evidence_pack(out, controls, results, None, "contract", registry=None if unreadable else everything)
     (out / "security_result.json").write_text(result.model_dump_json(by_alias=True, indent=2) + "\n",
                                               encoding="utf-8")
 

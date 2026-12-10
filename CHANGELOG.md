@@ -107,6 +107,11 @@ version table being consulted.
   then `pip uninstall orjson`: pip does not remove a package that nothing requires any more, and nothing in the
   pipeline imports orjson now. The fork's changelog fixes 4403, 4404 and 4406. 4405 (a
   memoryview use-after-free in `loads`) is not named there, and stays open in the backlog.
+- `agentsmith security check` answers each control's OWASP Agentic tags. 4.1.0 tagged the registry, but the
+  security port left `owasp_agentic` empty on every row, on a tenant's own controls and in the evidence pack it writes,
+  so a tenant's agentic page said no control covered any entry. An evidence pack's agentic page is now built from the
+  whole registry and states its mode: a control a smoke run or a narrowed check did not examine reads "not run", and
+  "not covered by any control" means no control carries the tag. Additive: the result schema already had the field.
 
 ## [4.1.0] — 2026-12-10
 
