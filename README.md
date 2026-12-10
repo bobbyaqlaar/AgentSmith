@@ -38,7 +38,7 @@ published contract rather than to a file layout — see *How a repository is gov
 
 **Where AgentSmith stands (2026-12-10).**
 
-- **Latest release:** 4.0.1 (2026-11-07). **4.1.0** is in its release PR on this date and is not cut until that PR is merged and tagged; [CHANGELOG.md](CHANGELOG.md) has its section.
+- **Latest release:** 4.1.0 (2026-12-10); [CHANGELOG.md](CHANGELOG.md) has its section.
 - **In 4.1.0:** the opt-in `dubai-gov` compliance profile (a preview); the sovereign build side (the CI runner as a setting, and a reference example on local models); fewer tokens per coding session, with each commit recording its agent and spend; OpenTelemetry GenAI names; the OWASP Agentic Top 10 in evidence packs; a trajectory eval suite; the security controls `SEC-CIAGENT-001` and `SEC-HITL-002`.
 - **Moved to 4.2.0:** the invariants build and the approval-binding design (see [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md), "Current state").
 - **Not yet:** KYC Sentinel on the stack, the kill switch, and shadow evals on production traces.
