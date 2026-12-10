@@ -463,6 +463,20 @@ Nothing in the design needs a change.
 
 The author of `.agent-rfc/designs/mutation-shards-required.md` (reviewed in `.agent-rfc/reviews/mutation-shards-required.md`)'s check of this design against that change, which edits `.github/workflows/self-test.yml`, `scripts/test/test_mutation_check_scope.py` and `scripts/test/test_required_check_name.py`, all in this design's scope. Design only here, so the text was read for what it says of the shards. I5 and Invariant 5's Enforcement say a required curated-mutations check runs one mutant per entry: that holds, and more directly, since each shard is now required by its own name (`Curated mutations (shard N/4)`) rather than through `Python scripts/runtime/examples`. I3's `--check-kg` step stays in that job, which is still required. Invariant 4's shard selection (`--changed-since`) is unchanged. No text here says the Python job waits for the shards.
 
+## Pass 30 — findings: 0
+
+A check of this design against the 4.1.0 release's Pass 19 change (`.agent-rfc/reviews/release-4-1-0.md`), which edits
+`scripts/test/test_lock_install.py`, in this design's scope (`scripts/test/**`). The change replaces a hand-rolled
+`spec_from_file_location` loader with patches of `_shared.__file__` and `sys.executable`; it adds no gate, oracle or
+graph rule, so nothing this design specifies changes. It is, though, an instance of the class this design's Problem names
+"a local green that CI does not reproduce": the release's local suite ran while the new test was untracked, and
+`test_scripts_has_exactly_one_script_loader`, which lists `git ls-files`, failed only in CI. That is what rule 11 ("Do
+not run tests before `git add`") and `ci_tree.py`'s `untracked_tests` step are for; neither is built yet, so the release
+record says how it ran this time (every change staged first). Nothing in the design needs a change; the case strengthens
+the reason to build `ci_tree.py`. The `KG query:` line below now names this commit's scope (`agentsmith gate kg impact
+--staged`), as the commit gate requires of each record a commit cites; the design's own commit's query was
+`kg:4bdac5512815`.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one transition function for hook, CI and sweep; one approval matcher (`_bound`, `_cited`); one test-id resolver (`test_id_resolves`, B2); one pytest-command predicate.
@@ -489,4 +503,4 @@ Gates run: the gate's design check (`active_designs`: no errors); `verify_system
 
 Levers reviewed: `fix-the-class-not-the-case`, `independent-oracle`, `generated-not-reported`, `judge-the-ends`, `rebuild-dont-add`, `each-entry-mutated`, `collected-and-counted`, `claim-names-its-test`, `grep-for-siblings`, `gate-integrity`, `identity-not-label`, `outage-is-not-a-finding`
 
-KG query: kg:4bdac5512815
+KG query: kg:00ead35a0264

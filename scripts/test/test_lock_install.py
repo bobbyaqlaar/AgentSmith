@@ -12,7 +12,6 @@ lock's bare name when this tree does not hold it.
 
 from __future__ import annotations
 
-import importlib.util
 import shlex
 import sys
 from pathlib import Path
@@ -45,19 +44,16 @@ def test_a_lock_this_tree_does_not_hold_is_named_not_pointed_at(monkeypatch):
 
 
 def test_paths_with_spaces_survive_the_shell(tmp_path, monkeypatch):
-    # This checkout's own paths may have no space, so load a copy of the module from a folder
-    # whose name has one, beside a lock, and run it as an interpreter whose path has one.
+    # This checkout's own paths may have no space, so point the module at a folder whose name
+    # has one, beside a lock, and run it as an interpreter whose path has one. `lock_install`
+    # reads `__file__` when it is called; patching it keeps this file free of a second script
+    # loader (scripts/test/test_security_registry.py allows only _shared's).
     root = tmp_path / "a checkout"
     (root / "scripts").mkdir(parents=True)
     (root / "requirements.lock").write_text("", encoding="utf-8")
-    (root / "scripts" / "_shared.py").write_text(
-        (ROOT / "scripts" / "_shared.py").read_text(encoding="utf-8"), encoding="utf-8")
-    spec = importlib.util.spec_from_file_location("_shared_spaced", root / "scripts" / "_shared.py")
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    monkeypatch.setattr(module.sys, "executable", "/opt/my python/bin/python3")
-    monkeypatch.setattr(module.shutil, "which", lambda name: None)
-    assert shlex.split(module.lock_install("requirements.lock")) == [
+    monkeypatch.setattr(_shared, "__file__", str(root / "scripts" / "_shared.py"))
+    monkeypatch.setattr(_shared.sys, "executable", "/opt/my python/bin/python3")
+    monkeypatch.setattr(_shared.shutil, "which", lambda name: None)
+    assert shlex.split(_shared.lock_install("requirements.lock")) == [
         "/opt/my python/bin/python3", "-m", "pip", "install",
-        "--require-hashes", "-r", str(root / "requirements.lock")]
+        "--require-hashes", "-r", str((root / "requirements.lock").resolve())]
