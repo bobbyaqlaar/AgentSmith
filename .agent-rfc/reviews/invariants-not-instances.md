@@ -477,6 +477,16 @@ the reason to build `ci_tree.py`. The `KG query:` line below now names this comm
 --staged`), as the commit gate requires of each record a commit cites; the design's own commit's query was
 `kg:4bdac5512815`.
 
+## Pass 31 — findings: 0
+
+A check of this design against `.agent-rfc/designs/dep-1-orjson.md`, which adds
+`scripts/test/test_pipeline_runs_on_its_lock.py` in this design's scope (`scripts/test/**`). The first version asserted
+the reported package ("the lock pins no orjson"), against rule 4. That review's Pass 7 replaced it with the invariant:
+every distribution the locked pipeline loads is pinned by one of the two locks. A hand mutant that drops one pinned
+distribution fails it. Its expected values come from the lock files, not from the code under test (rule 5). It was
+staged before the suite ran (rule 11). Nothing in this design needs a change. If PR #142 is rebased onto this, its
+Pass 31 becomes Pass 32. The `KG query:` line below names that change's scope, as the commit gate requires; it was `kg:00ead35a0264`.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one transition function for hook, CI and sweep; one approval matcher (`_bound`, `_cited`); one test-id resolver (`test_id_resolves`, B2); one pytest-command predicate.
@@ -503,4 +513,4 @@ Gates run: the gate's design check (`active_designs`: no errors); `verify_system
 
 Levers reviewed: `fix-the-class-not-the-case`, `independent-oracle`, `generated-not-reported`, `judge-the-ends`, `rebuild-dont-add`, `each-entry-mutated`, `collected-and-counted`, `claim-names-its-test`, `grep-for-siblings`, `gate-integrity`, `identity-not-label`, `outage-is-not-a-finding`
 
-KG query: kg:00ead35a0264
+KG query: kg:4074d38eb7b3

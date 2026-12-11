@@ -450,7 +450,7 @@ def _get_checkpointer() -> Any:
             from langgraph.checkpoint.postgres import PostgresSaver
         except ImportError as exc:
             raise RuntimeError(
-                "langgraph-checkpoint-postgres>=3.2,<4.0 is required for staging/production "
+                "langgraph-checkpoint-postgres>=3.3,<4.0 is required for staging/production "
                 f"(the optional developer pipeline). Run: {PIPELINE_INSTALL}"
             ) from exc
 

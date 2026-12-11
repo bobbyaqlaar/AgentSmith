@@ -42,6 +42,14 @@ The independent review of PR #127 (Opus 5.5, read-only, 2026-12-05) against the 
 
 The author's pass over the fix against `docs/review-levers.md`: the test diff, the design's P2 line and this record. The three findings stay fixed; the test change touches no shipped code; `packaging` is in `requirements.lock` (via pytest) and `scripts/test/test_framework_python_env.py` already imports it, so no package is added. Gates re-run on the staged tree are listed in the Sign-off.
 
+## Pass 5 — findings: 0
+
+A check of this design against `.agent-rfc/designs/dep-1-orjson.md`, which regenerates `requirements-pipeline.lock`,
+in this design's scope. That change moves only `langsmith`, `langgraph-sdk` and `langgraph-checkpoint-postgres`, adds
+`meteorjson` and removes `orjson`. `opentelemetry-sdk` and `opentelemetry-exporter-otlp-proto-http` stay at 1.45.2, so
+this design's claim that both locks pin 1.45.2 still holds. `requirements.lock` is unchanged. Nothing here needs a
+change. The `KG query:` line below names that change's scope, as the commit gate requires; it was `kg:9cb0e7726e19`.
+
 ## Sign-off
 
 Group 1 · DRY & shared code           [x] checked — the exporter range's three copies are held to `requirements.txt` by a test that parses it; no code is duplicated.
@@ -68,4 +76,4 @@ Gates run locally:         in a Python 3.11 venv from `requirements.lock` plus t
 
 Levers reviewed: `pin-unremovable-duplicates`, `grep-for-siblings`, `prove-it-fails-first`, `identity-not-label`, `environment-parity`, `run-the-gates-ci-lists`, `docs-match-behaviour`, `design-before-code`, `ambiguous-signals`
 
-KG query: kg:9cb0e7726e19
+KG query: kg:4074d38eb7b3

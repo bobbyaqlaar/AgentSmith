@@ -650,6 +650,21 @@ read as covered by none. The page should say a control was not in
 this run, not that none exists (`aggregates-name-their-scope`). Introduced in 4.1.0. **Fix:** take the tags from the
 whole registry and mark controls outside the run as "not run in this mode". **Trigger:** with `AGENTIC-1`.
 
+### `DEP-1` `scan` fails: four advisories against `orjson 3.13.0`, with no fixed release (2026-12-11)
+
+pip-audit reports PYSEC-2026-4403, -4404, -4405 and -4406 against `orjson==3.13.0`, which `requirements-pipeline.lock`
+pins for `langsmith`, `langgraph-sdk` and `langgraph-checkpoint-postgres`. `scan` went red on PR #142 with no change
+to the locks, and main's next run will fail the same way. No orjson release fixes them, and upstream has pushed nothing
+since 2026-10-07. The lock cannot just leave orjson out: `langgraph` 1.2.20 imports `langgraph_sdk`, which imports
+orjson, so `import langgraph.graph` fails without it (tried 2026-12-12).
+**Status (2026-12-12):** fixed on branch `fix/dep-1-orjson` (`.agent-rfc/designs/dep-1-orjson.md`). The three
+packages move to their first releases on `meteorjson`, Trail of Bits' fork of orjson: `langsmith` 0.16.12,
+`langgraph-sdk` 0.4.16 and `langgraph-checkpoint-postgres` 3.3.0. `orjson` leaves the lock, and pip-audit reports
+nothing. **Open:** the fork's changelog fixes 4403, 4404 and 4406. It does not name 4405, a use-after-free when
+`loads` reads a released memoryview. pip-audit clears 4405 because the package is renamed, not because the fix is
+shown. Our code never passes a memoryview to `loads`. **Trigger:** close when an advisory or the fork's changelog
+settles 4405.
+
 ### Compliance gap status boards (pointers, not copies)
 
 Live status for the two compliance tracks is maintained in one place each — do
