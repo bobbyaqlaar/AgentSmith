@@ -406,6 +406,20 @@
    "scope_unmatched": []
   },
   {
+   "id": ".agent-rfc/designs/dep-1-orjson.md",
+   "type": "design",
+   "status": "active",
+   "scope": [
+    "requirements-pipeline.lock",
+    "requirements-pipeline.txt",
+    "scripts/multi_agent_system.py",
+    "scripts/test/test_pipeline_runs_on_its_lock.py",
+    "CHANGELOG.md",
+    "docs/PRODUCT_BACKLOG.md"
+   ],
+   "scope_unmatched": []
+  },
+  {
    "id": ".agent-rfc/designs/dependabot-patch-minor-4-1-0.md",
    "type": "design",
    "status": "active",
@@ -3144,6 +3158,53 @@
    "signoff": true
   },
   {
+   "id": ".agent-rfc/reviews/dep-1-orjson.md",
+   "type": "review",
+   "passes": [
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     6,
+     0
+    ],
+    [
+     7,
+     1
+    ],
+    [
+     8,
+     0
+    ],
+    [
+     9,
+     1
+    ],
+    [
+     10,
+     0
+    ]
+   ],
+   "signoff": true
+  },
+  {
    "id": ".agent-rfc/reviews/dependabot-patch-minor-4-1-0.md",
    "type": "review",
    "passes": [
@@ -3161,6 +3222,10 @@
     ],
     [
      4,
+     0
+    ],
+    [
+     5,
      0
     ]
    ],
@@ -4065,6 +4130,10 @@
     ],
     [
      30,
+     0
+    ],
+    [
+     31,
      0
     ]
    ],
@@ -5314,6 +5383,10 @@
     ],
     [
      20,
+     0
+    ],
+    [
+     21,
      0
     ]
    ],
@@ -10426,6 +10499,13 @@
    "symbols": 5
   },
   {
+   "id": "scripts/test/test_pipeline_runs_on_its_lock.py",
+   "type": "test",
+   "loc": 113,
+   "in_kg": true,
+   "symbols": 4
+  },
+  {
    "id": "scripts/test/test_private_names.py",
    "type": "test",
    "loc": 75,
@@ -11159,7 +11239,7 @@
    "to": ".agent-rfc/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 318
+   "resolves": 320
   },
   {
    "from": "REQ-B7",
@@ -21707,10 +21787,10 @@
  "summary": {
   "counts": {
    "file": 297,
-   "test": 235,
+   "test": 236,
    "requirement": 65,
-   "design": 151,
-   "review": 161
+   "design": 152,
+   "review": 162
   },
   "edges": {
    "imports:derived": 1257,
@@ -21755,7 +21835,7 @@
    },
    "REQ-B6": {
     "title": "Explainability",
-    "evidence_files": 318,
+    "evidence_files": 320,
     "designs": null,
     "code_files": 0,
     "tests": 0

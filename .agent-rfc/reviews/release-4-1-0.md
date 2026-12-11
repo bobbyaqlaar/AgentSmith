@@ -374,6 +374,14 @@ one. `git grep spec_from_file_location -- scripts` finds only `_shared.py` and t
 docstring and a string and does not call it. Of the tests that list tracked files, the two the untracked runs hid
 (the registry and trace-graph tests) both pass with every change staged.
 
+## Pass 21 — findings: 0
+
+A check of this design against `.agent-rfc/designs/dep-1-orjson.md`, which edits `scripts/multi_agent_system.py`
+in this design's scope. The only change is the checkpointer floor in `_get_checkpointer`'s error (`>=3.2,<4.0` to
+`>=3.3,<4.0`), following `requirements-pipeline.txt`. `scripts/test/test_multi_agent_system_guard.py` holds the message
+to that file and passes. The install command still comes from `_shared.lock_install`, unchanged. Nothing here needs a
+change. The `KG query:` line below names that change's scope, as the commit gate requires; it was `kg:00ead35a0264`.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — the install command both scripts print is one helper (`scripts/_shared.py`'s `lock_install`); each pipeline message's range repeats `requirements-pipeline.txt`'s, and the worker image and the extras repeat `requirements.txt`'s ranges, copies that cannot be removed: `test_multi_agent_system_guard.py` and `test_requirement_ranges.py` parse the other side and pin them (`pin-unremovable-duplicates`); a range test written in Pass 10 is folded into `test_requirement_ranges.py`, which already did that job (`search-before-writing`); `verify_system.py`'s hints are checked against the locks themselves.
@@ -477,4 +485,4 @@ Levers reviewed: `docs-match-behaviour`, `two-owners-two-cadences`, `runnable-do
 
 The KG query below is `agentsmith gate kg impact --staged` for this commit, Pass 19 on `4ccbe7e`: `test_lock_install.py`, this record, the design, the trace-graph fixture and Pass 30 of `.agent-rfc/reviews/invariants-not-instances.md`. The Pass 4–18 commit's query was `kg:7d529951416b`.
 
-KG query: kg:00ead35a0264
+KG query: kg:4074d38eb7b3

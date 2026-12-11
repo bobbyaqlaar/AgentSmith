@@ -98,6 +98,15 @@ version table being consulted.
   Article 19 is partial on a compliance profile, which declares `retention_days`. The README and backlog name 4.1.0 as
   the latest release. Two 4.1.0 defects are filed: the security port drops the OWASP Agentic tags (`AGENTIC-1`), and
   a smoke evidence pack calls agentic entries uncovered when their controls did not run (`AGENTIC-2`).
+- **The developer pipeline no longer installs `orjson`** (`DEP-1`). pip-audit reports four advisories against
+  `orjson 3.13.0` (PYSEC-2026-4403 to -4406), and no orjson release fixes them. `requirements-pipeline.lock` moves
+  `langsmith` 0.14.17 → 0.16.12, `langgraph-sdk` 0.4.14 → 0.4.16 and `langgraph-checkpoint-postgres` 3.2.0 → 3.3.0.
+  These are their first releases that use `meteorjson` 3.13.0, Trail of Bits' fork, instead. `requirements-pipeline.txt`
+  raises the checkpointer's floor to `>=3.3`. No other pin moves, and the framework's own `requirements.lock` is
+  unchanged. To pick this up, reinstall the pipeline lock (`pip install --require-hashes -r requirements-pipeline.lock`),
+  then `pip uninstall orjson`: pip does not remove a package that nothing requires any more, and nothing in the
+  pipeline imports orjson now. The fork's changelog fixes 4403, 4404 and 4406. 4405 (a
+  memoryview use-after-free in `loads`) is not named there, and stays open in the backlog.
 
 ## [4.1.0] — 2026-12-10
 
