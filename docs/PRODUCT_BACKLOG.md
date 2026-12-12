@@ -640,7 +640,7 @@ evidence pack reads them, but `scripts/security_port.py` drops the tag twice: `_
 carries `"owasp_agentic": []`. Introduced in 4.1.0 with the tags. Found re-running the demo script's Ch 6 against
 4.1.0. **Fix:** pass `owasp_agentic` in both places, with a test that a tagged control's row keeps its tag.
 **Trigger:** next change to the security port; before the demo is recorded.
-**Status (2026-12-11):** fixed on PR #142. Merge waits on CI and the owner's go-ahead.
+**Status (2026-12-12):** fixed by PR #142, merged by rebase (`36fe3de`).
 
 ### `AGENTIC-2` A smoke evidence pack says agentic entries are "not covered by any control" (2026-12-10)
 
@@ -650,7 +650,7 @@ where the full registry leaves four untagged (ASI03, ASI04, ASI05, ASI07): five 
 read as covered by none. The page should say a control was not in
 this run, not that none exists (`aggregates-name-their-scope`). Introduced in 4.1.0. **Fix:** take the tags from the
 whole registry and mark controls outside the run as "not run in this mode". **Trigger:** with `AGENTIC-1`.
-**Status (2026-12-11):** fixed on PR #142, with `AGENTIC-1`.
+**Status (2026-12-12):** fixed by PR #142 (`36fe3de`), with `AGENTIC-1`.
 
 ### `DEP-1` `scan` fails: four advisories against `orjson 3.13.0`, with no fixed release (2026-12-11)
 
@@ -659,13 +659,15 @@ pins for `langsmith`, `langgraph-sdk` and `langgraph-checkpoint-postgres`. `scan
 to the locks, and main's next run will fail the same way. No orjson release fixes them, and upstream has pushed nothing
 since 2026-10-07. The lock cannot just leave orjson out: `langgraph` 1.2.20 imports `langgraph_sdk`, which imports
 orjson, so `import langgraph.graph` fails without it (tried 2026-12-12).
-**Status (2026-12-12):** fixed on branch `fix/dep-1-orjson` (`.agent-rfc/designs/dep-1-orjson.md`). The three
+**Status (2026-12-12):** fixed by PR #143 (`ecc2ad4`, `.agent-rfc/designs/dep-1-orjson.md`). The three
 packages move to their first releases on `meteorjson`, Trail of Bits' fork of orjson: `langsmith` 0.16.12,
 `langgraph-sdk` 0.4.16 and `langgraph-checkpoint-postgres` 3.3.0. `orjson` leaves the lock, and pip-audit reports
-nothing. **Open:** the fork's changelog fixes 4403, 4404 and 4406. It does not name 4405, a use-after-free when
-`loads` reads a released memoryview. pip-audit clears 4405 because the package is renamed, not because the fix is
-shown. Our code never passes a memoryview to `loads`. **Trigger:** close when an advisory or the fork's changelog
-settles 4405.
+nothing. The fork's changelog fixes 4403, 4404 and 4406 but does not name 4405, a use-after-free when `loads` reads
+a released memoryview. **Closed (2026-12-12):** 4405 is fixed in `meteorjson` 3.13.0 too. The fork's PR #67 ("Reject
+released memoryviews before parsing", closing its issue #24) merged 2026-11-02 as `20b2e23`, and the `v3.13.0` tag
+is 27 commits ahead of it, 0 behind. Checked in the pipeline lock's venv: `meteorjson.loads` on a released memoryview,
+plain or over a closed `mmap`, raises `JSONDecodeError` instead of reading freed memory. The OSV entry still lists
+only `orjson` (<= 3.13.0) as affected.
 
 ### Compliance gap status boards (pointers, not copies)
 
