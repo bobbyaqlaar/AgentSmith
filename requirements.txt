@@ -20,7 +20,7 @@ opentelemetry-api>=1.20,<2.0
 # uses them, and AgentSmith's runtime never does.
 
 # ── Knowledge Graph ───────────────────────────────────────────────────────────
-networkx>=3.0,<4.0
+networkx>=3.6.1,<4.0
 
 # ── Token counting and cost routing ──────────────────────────────────────────
 # Direct: it used to arrive only through LangChain.
