@@ -64,7 +64,7 @@ temporalio>=1.5,<2.0
 # Budget store backend for agentsmith/llm_gateway.py and agentsmith/idempotency.py (BUDGET_BACKEND/IDEMPOTENCY_BACKEND=redis)
 redis>=5.0,<6.0
 # Encrypted HITL blob storage for production trace redaction (§27)
-cryptography>=50.0,<51.0
+cryptography>=50.0,<52.0
 # Cloud-native LLM providers for agentsmith/provider_dispatch.py's CloudProviderAdapters —
 # google-auth for Vertex AI OAuth2, boto3/botocore for Bedrock SigV4 signing.
 # Huawei ModelArts uses stdlib hmac/hashlib (no official Python SDK dependency).
