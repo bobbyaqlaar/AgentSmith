@@ -640,6 +640,7 @@ evidence pack reads them, but `scripts/security_port.py` drops the tag twice: `_
 carries `"owasp_agentic": []`. Introduced in 4.1.0 with the tags. Found re-running the demo script's Ch 6 against
 4.1.0. **Fix:** pass `owasp_agentic` in both places, with a test that a tagged control's row keeps its tag.
 **Trigger:** next change to the security port; before the demo is recorded.
+**Status (2026-12-11):** fixed on PR #142. Merge waits on CI and the owner's go-ahead.
 
 ### `AGENTIC-2` A smoke evidence pack says agentic entries are "not covered by any control" (2026-12-10)
 
@@ -649,6 +650,7 @@ where the full registry leaves four untagged (ASI03, ASI04, ASI05, ASI07): five 
 read as covered by none. The page should say a control was not in
 this run, not that none exists (`aggregates-name-their-scope`). Introduced in 4.1.0. **Fix:** take the tags from the
 whole registry and mark controls outside the run as "not run in this mode". **Trigger:** with `AGENTIC-1`.
+**Status (2026-12-11):** fixed on PR #142, with `AGENTIC-1`.
 
 ### `DEP-1` `scan` fails: four advisories against `orjson 3.13.0`, with no fixed release (2026-12-11)
 
