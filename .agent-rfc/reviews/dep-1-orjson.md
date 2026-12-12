@@ -49,6 +49,19 @@ Re-read the replacement test, the design and the CHANGELOG and backlog entries. 
 
 Re-ran `test_trace_graph.py`, the new test and the floor-message guard (25 passed, 1 skipped), then the full suite on the final staged tree (Sign-off). Nothing new.
 
+
+## Pass 11 — findings: 0
+
+A check of this design against `.agent-rfc/designs/fresh-install-says-what-it-needs.md` (PG-1, owner decision D3,
+2026-12-12), which adds `psycopg[binary]>=3.3,<4.0` to `requirements-pipeline.txt` and regenerates
+`requirements-pipeline.lock` with the command in its header. The lock's pin diff is one line: `psycopg-binary==3.3.8`
+added; `meteorjson` stays, `orjson` stays out, and no other pin moves. `test_pipeline_runs_on_its_lock.py` keeps this
+design's invariant (every distribution the pipeline loads is pinned by one of the two locks) and loses its one skip:
+with the binary build pinned, psycopg failing to load libpq on the lock's own versions is now a failure, and
+`_off_lock` compares `psycopg` and `psycopg-binary` too, so an environment without the binary build skips and says so.
+This design's P15 describes the skip as it shipped; the newer design supersedes it. Run in a scratch 3.11 venv from
+both locks (`uv pip check` clean): 1 passed, not skipped. pip-audit 2.9.0 on the new lock: no known vulnerabilities. The `KG query:` line below names this change's scope, as the commit gate requires; it was `kg:4074d38eb7b3`.
+
 ## Sign-off
 
 Group 1 · DRY & shared code           [x] checked — the checkpointer floor has two copies (`requirements-pipeline.txt` and `multi_agent_system.py`'s error); `test_multi_agent_system_guard.py` already holds the second to the first and caught it (Pass 1). No code is duplicated.
@@ -76,4 +89,4 @@ Gates run locally:         in a Python 3.11 venv from `requirements.lock` (CI's 
 
 Levers reviewed: `identity-not-label`, `grep-for-siblings`, `pin-unremovable-duplicates`, `prove-it-fails-first`, `aggregates-name-their-scope`, `outage-is-not-a-finding`, `ambiguous-signals`, `guards-must-be-able-to-fail`, `runnable-docs`, `docs-match-behaviour`, `run-the-gates-ci-lists`, `fix-the-class-not-the-case`
 
-KG query: kg:4074d38eb7b3
+KG query: kg:92b309f9e682

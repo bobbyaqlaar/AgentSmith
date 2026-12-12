@@ -50,6 +50,14 @@ in this design's scope. That change moves only `langsmith`, `langgraph-sdk` and 
 this design's claim that both locks pin 1.45.2 still holds. `requirements.lock` is unchanged. Nothing here needs a
 change. The `KG query:` line below names that change's scope, as the commit gate requires; it was `kg:9cb0e7726e19`.
 
+
+## Pass 6 — findings: 0
+
+A check of this design against `.agent-rfc/designs/fresh-install-says-what-it-needs.md`, which regenerates
+`requirements-pipeline.lock` to add `psycopg-binary==3.3.8` (PG-1). No other pin moves:
+`opentelemetry-sdk` and `opentelemetry-exporter-otlp-proto-http` stay at 1.45.2, so this design's claim that both locks
+pin 1.45.2 still holds. `requirements.lock` is unchanged. Nothing here needs a change. The `KG query:` line below names this change's scope, as the commit gate requires; it was `kg:4074d38eb7b3`.
+
 ## Sign-off
 
 Group 1 · DRY & shared code           [x] checked — the exporter range's three copies are held to `requirements.txt` by a test that parses it; no code is duplicated.
@@ -76,4 +84,4 @@ Gates run locally:         in a Python 3.11 venv from `requirements.lock` plus t
 
 Levers reviewed: `pin-unremovable-duplicates`, `grep-for-siblings`, `prove-it-fails-first`, `identity-not-label`, `environment-parity`, `run-the-gates-ci-lists`, `docs-match-behaviour`, `design-before-code`, `ambiguous-signals`
 
-KG query: kg:4074d38eb7b3
+KG query: kg:92b309f9e682

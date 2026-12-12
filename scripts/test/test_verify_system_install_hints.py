@@ -7,6 +7,10 @@ lock), and `pip install phoenix` and `pip install opentelemetry`, which are not 
 distributions' names (.agent-rfc/reviews/release-4-1-0.md, Pass 11). These tests read the
 locks themselves: each hint must name a distribution that the lock it points at really pins,
 and print the shared install command for that lock (`_shared.lock_install`, tested on its own).
+
+Every package doctor requires is one a lock pins, with no exemption: `phoenix` was required
+and nothing installs it, so every correct install failed (DOCTOR-1). Phoenix is a server,
+checked on its endpoint.
 """
 
 from __future__ import annotations
@@ -29,7 +33,7 @@ def _pinned(lock: Path) -> set[str]:
     }
 
 
-@pytest.mark.parametrize("module", [m for m in verify_system.REQUIRED_PACKAGES if m != "phoenix"])
+@pytest.mark.parametrize("module", verify_system.REQUIRED_PACKAGES)
 def test_each_hint_names_a_distribution_its_lock_pins(module):
     hint = verify_system.install_hint(module)
     distribution, command = hint.split(": ", 1)
@@ -44,7 +48,3 @@ def test_langgraph_points_at_the_pipeline_lock():
     assert verify_system.install_hint("langgraph") == (
         "langgraph: " + _shared.lock_install("requirements-pipeline.lock"))
 
-
-def test_phoenix_is_named_as_a_server_not_installed():
-    hint = verify_system.install_hint("phoenix")
-    assert "arize-phoenix" in hint and "pip install" not in hint

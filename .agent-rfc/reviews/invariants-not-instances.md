@@ -499,6 +499,20 @@ file was staged before any suite ran, per rule 11. Nothing in this design needs 
 names that change's scope, as the commit gate requires; Pass 31's was `kg:4074d38eb7b3`. This was Pass 31 before
 PR #142 was rebased onto `ecc2ad4` (DEP-1), which took that number.
 
+
+## Pass 33 — findings: 0
+
+A check of this design against `.agent-rfc/designs/fresh-install-says-what-it-needs.md`, whose tests are in this
+design's scope (`scripts/test/**`, `agentsmith/test/**`). Rule 4: the new checks are stated over classes, not the
+reported strings: no tracked file a user reads or runs gives `ollama pull` more than one model (every `.md`, `.sh`,
+`.py`, `.yml`, `.yaml`, but not the CHANGELOG or `.agent-rfc/` records, which quote it as history; the `.yaml` case
+found `agentsmith/models.yaml`, that review's Pass 4); every image in the stack is pinned by digest unless it is in a `FLOATING` set that may only
+shrink; every line that fails `agentsmith check` says ❌, in each mode; every package doctor requires is one a lock
+pins, with no exemption. One test checks the installer's own next-steps line by its text: it is the fix's presence,
+and the class is the documents test above. Rule 5: expected values come from the Compose file, the locks and lists
+written in the tests, never from the code under test. Rule 11: every new test was staged before the suite ran. Each
+new or changed test failed on `main`'s code first (18 failed). Nothing in this design needs a change. The `KG query:` line below names this change's scope, as the commit gate requires; it was `kg:eea5b5a0ef34`.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — one transition function for hook, CI and sweep; one approval matcher (`_bound`, `_cited`); one test-id resolver (`test_id_resolves`, B2); one pytest-command predicate.
@@ -525,4 +539,4 @@ Gates run: the gate's design check (`active_designs`: no errors); `verify_system
 
 Levers reviewed: `fix-the-class-not-the-case`, `independent-oracle`, `generated-not-reported`, `judge-the-ends`, `rebuild-dont-add`, `each-entry-mutated`, `collected-and-counted`, `claim-names-its-test`, `grep-for-siblings`, `gate-integrity`, `identity-not-label`, `outage-is-not-a-finding`
 
-KG query: kg:eea5b5a0ef34
+KG query: kg:92b309f9e682

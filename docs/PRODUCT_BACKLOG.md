@@ -186,7 +186,7 @@ findings on one Mac", with the design that fixed each. Numbers are never reused.
 | S2-3 | `run-evals.py` reads a parseable verdict with no `score` and no `error` as 0.0 (the sibling `judge-calibration` did not cover) | `scripts/run-evals.py` row building | Open |
 | S2-4 | The eval judge is reached through `scripts/cost_router.py`, not `agentsmith/llm_gateway.py`: same registry and boundary check, different code path | eval scripts | Open — decide whether evals move onto the gateway |
 | S2-9 | A single-machine install cannot declare its replay webhook through the Ops `settings` message (https only), so the URL is set in the database by hand; a portal in Docker reaches the host as `host.docker.internal` | `agentsmith/ops_contract.py`, `docs/UserManual.md` | Open |
-| S2-10 | The portal refuses every audit write, and so every HITL decision, without `AUDIT_LOG_HMAC_KEY`; the Compose stack starts without one and nothing says so until a decision fails | `docker-compose.yml`, `portal/lib/auditSignature.ts` | Open |
+| S2-10 | The portal refuses every audit write, and so every HITL decision, without `AUDIT_LOG_HMAC_KEY`; the Compose stack starts without one and nothing says so until a decision fails | `docker-compose.yml`, `portal/lib/auditSignature.ts` | Fixed by A2a, not yet merged: the stack refuses to start without the key, and `agentsmith dashboard start` writes one once (`fresh-install-says-what-it-needs`) |
 | S2-11 | Portal → Phoenix trace export fails ("Unsupported Media Type"); a worker's metrics export to Phoenix answers 405 (Phoenix takes traces only), in every worker log | `portal/instrumentation.node.ts`, `agentsmith/tracing.py` | Open |
 | S2-12 | The edit gate refused a write to `.agenticframework/compliance.json` in a directory outside this repository that has no gates: it matches by path name | `scripts/process_gate.py` (pre-edit) | Open |
 | S2-14 | The shared portal database holds about thirty `audit-test-*` apps written by test runs | portal DB tests | Open |
@@ -623,6 +623,8 @@ there was no pipeline lock: the same unbundled `psycopg` (3.3.5) was in `require
 release review (Pass 14) the error says so and the manual names the need. **Fix:** `psycopg[binary]` in
 `requirements-pipeline.txt` and a rebuilt lock, or keep libpq as a stated prerequisite. **Trigger:** the next change
 to the pipeline's requirements, or a report of the error.
+**Status (2026-12-12):** fixed by Phase A item A2a (`.agent-rfc/designs/fresh-install-says-what-it-needs.md`), not yet merged. The owner chose `psycopg[binary]`;
+the lock adds `psycopg-binary` 3.3.8 and loads in `python:3.11-slim`, where main's failed with "libpq library not found".
 
 ### `DOCTOR-1` `agentsmith doctor` fails every correct install on `phoenix` (2026-12-07)
 
@@ -631,6 +633,21 @@ installs `arize-phoenix`: Phoenix is a server, run by `agentsmith dashboard star
 doctor reports a failure on an install that is correct. Present in `v4.0.1`. The 4.1.0 review (Pass 11) changed only
 the hint, which now says Phoenix is a server. **Fix:** check that Phoenix answers on its endpoint instead of importing
 it. **Trigger:** the next change to `verify_system.py`'s package checks, or a report of the false failure.
+**Status (2026-12-12):** fixed by Phase A item A2a (`.agent-rfc/designs/fresh-install-says-what-it-needs.md`), not yet merged. A1 found doctor also failed on
+`AGENT_OWNER_ID`/`AGENT_OWNER_NAME`, which the installer no longer exports; it now resolves the owner as the records do.
+
+### `IMG-1` Floating container tags in the stack and the on-prem template (2026-12-12)
+
+A2a pinned the images it added or moved: `ollama/ollama` and `temporalio/temporal` by digest in `docker-compose.yml`,
+and the Envoy overlay to the exact `v1.31.10` (the air-gapped bundle pulls it at its digest). Still floating:
+`postgres:16-alpine` (`docker-compose.yml`), `caddy:2-alpine` (`docker-compose.auth.yml`), `traefik:v3.1` and
+`pgvector/pgvector:pg16` (the on-prem overlays and `bundle-airgapped.sh`), `pgvector/pgvector:pg16` and `postgres:16`
+in the Helm values, and `node:22-alpine` in `portal/Dockerfile`. `scripts/test/test_fresh_install.py` holds the stack's
+list (`FLOATING`, which only shrinks). On-prem images are pinned by exact tag in Compose and by digest in the bundle,
+because `docker load` on Docker's classic image store keeps a tag but not a digest. **Fix:** pin each, and extend the
+test to the on-prem overlays and the Helm values; run the opt-in `ollama` service as a user of its own (its image runs
+as root, and its model volume is created root-owned). **Trigger:** the next change to any of those images, or before the
+on-prem template is offered to a customer.
 
 ### `AGENTIC-1` `agentsmith security check` reports no OWASP Agentic tags (2026-12-10)
 

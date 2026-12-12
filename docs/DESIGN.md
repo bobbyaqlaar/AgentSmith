@@ -1048,7 +1048,7 @@ Workers **never terminate** on a budget breach. Temporal activities retry with d
 | Cadence | Task | Command |
 |---|---|---|
 | Monthly | Knowledge Graph pruning (orphan CodebaseFile nodes) | `python3 scripts/local_knowledge_graph.py --stats` then prune via API |
-| As needed | Upgrade local GPU models | `ollama pull $(agentsmith models --ollama)` — reads the merged registry, never a hardcoded list |
+| As needed | Upgrade local GPU models | `for m in $(agentsmith models --ollama); do ollama pull "$m"; done` — reads the merged registry, never a hardcoded list |
 | On framework version bump | Bring tenant repos up to date | `agentsmith sync` in each (or merge `agentsmith-sync.yml`'s weekly pull request), and move the repo's own CI pins |
 | On rule changes | Sync team via installer | `./install-ai-stack.sh` |
 

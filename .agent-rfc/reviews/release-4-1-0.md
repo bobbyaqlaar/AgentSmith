@@ -382,6 +382,19 @@ in this design's scope. The only change is the checkpointer floor in `_get_check
 to that file and passes. The install command still comes from `_shared.lock_install`, unchanged. Nothing here needs a
 change. The `KG query:` line below names that change's scope, as the commit gate requires; it was `kg:00ead35a0264`.
 
+
+## Pass 22 — findings: 0
+
+A check of this design against `.agent-rfc/designs/fresh-install-says-what-it-needs.md`, which changes
+`install-ai-stack.sh`, `scripts/verify_system.py` and `scripts/test/test_verify_system_install_hints.py`. Pass 12 here
+made doctor's LangGraph hint name `requirements-pipeline.lock` "from the root of an AgentSmith checkout" when the
+install did not hold it. The installer now copies that lock beside `requirements.lock`, so in an install the hint is a
+path that exists (`_shared.lock_install` is unchanged; `test_lock_install.py` passes). Pass 11's Phoenix hint ("a
+server, not a package") goes with the check it explained: doctor no longer requires `phoenix` at all, and the hints
+test now covers every required package with no exemption. `scripts/check_release_install.sh` checks the lock is
+installed and that `agentsmith doctor` passes on the fresh install; run on assets built from the staged tree, it
+passed. The `KG query:` line below names this change's scope, as the commit gate requires; it was `kg:4074d38eb7b3`.
+
 ## Sign-off
 
 Group 1 · DRY & shared code — [x] checked — the install command both scripts print is one helper (`scripts/_shared.py`'s `lock_install`); each pipeline message's range repeats `requirements-pipeline.txt`'s, and the worker image and the extras repeat `requirements.txt`'s ranges, copies that cannot be removed: `test_multi_agent_system_guard.py` and `test_requirement_ranges.py` parse the other side and pin them (`pin-unremovable-duplicates`); a range test written in Pass 10 is folded into `test_requirement_ranges.py`, which already did that job (`search-before-writing`); `verify_system.py`'s hints are checked against the locks themselves.
@@ -485,4 +498,4 @@ Levers reviewed: `docs-match-behaviour`, `two-owners-two-cadences`, `runnable-do
 
 The KG query below is `agentsmith gate kg impact --staged` for this commit, Pass 19 on `4ccbe7e`: `test_lock_install.py`, this record, the design, the trace-graph fixture and Pass 30 of `.agent-rfc/reviews/invariants-not-instances.md`. The Pass 4–18 commit's query was `kg:7d529951416b`.
 
-KG query: kg:4074d38eb7b3
+KG query: kg:92b309f9e682

@@ -89,6 +89,29 @@ version table being consulted.
 
 ## [Unreleased]
 
+- **A fresh install works, and says what it still needs** (Phase A, A2a; found installing the published 4.1.0 on an
+  empty `HOME`).
+  - `agentsmith doctor` passes a correct install. It no longer requires an importable `phoenix` (a server nothing
+    installs; it is checked on its endpoint, as a warning) (`DOCTOR-1`), and it finds the owner the way the records
+    do: `tenant.yaml`, then `AGENT_OWNER_ID`, then `git config` (`agent_logger.resolve_owner`, renamed from `_owner`).
+    It fails only when nothing names one (DOCTOR-2). `scripts/check_release_install.sh` now runs doctor too.
+  - `agentsmith check` prints ❌, not ⚠️, on every line that fails it. In local mode a model not yet pulled still
+    fails it, and the installer's next steps now say to pull them, as
+    `for m in $(agentsmith models --ollama); do ollama pull "$m"; done`. The manual's `ollama pull $(…)` could not
+    run: `ollama pull` takes one model.
+  - **The stack will not start without `AUDIT_LOG_HMAC_KEY`** (`S2-10`). It resolved to empty, and the portal then
+    refused every audit write, so every HITL decision. `agentsmith dashboard start` writes one, once, to
+    `~/.agent-framework/observability/.env` (mode 600) when neither the environment nor that file holds one, and
+    says so; it never prints or replaces it. **What a self-hoster will notice:** a bare `docker compose up` without
+    the key now refuses, with a message naming the fix.
+  - Ollama and a development Temporal server are in the stack as opt-in Compose profiles
+    (`COMPOSE_PROFILES=ollama,temporal`), pinned by digest: `ollama/ollama:0.40.22`, `temporalio/temporal:1.10.2`.
+  - The developer pipeline's lock pins `psycopg[binary]` (`PG-1`, owner decision 2026-12-12), which carries libpq:
+    its staging/production checkpointer loads on a machine without the PostgreSQL client library. It adds
+    `psycopg-binary` 3.3.8; no other pin in either lock moves. The installer puts `requirements-pipeline.lock` in
+    `~/.agent-framework`, where doctor's install hint points.
+  - The on-prem Envoy overlay runs `envoyproxy/envoy:v1.31.10`, not the floating `v1.31-latest`. The air-gapped
+    bundle pulls it at its digest and saves it by tag, so `docker load` gives Compose an image it can find.
 - Self-Test's tenant-upgrade check (`scripts/check_tenant_upgrade.sh`) ends on "nothing to sync", as
   `agentsmith-sync.yml` does, when a tenant of the last release is already current with the commit. It failed every
   commit after a release that changed nothing tenant-facing, reporting "the sync commit was refused". An empty sync

@@ -62,7 +62,8 @@ default_profile: local
 catalog:
 
   # ── Local (Ollama) — zero cost, nothing leaves the machine ────────────────
-  # Pull them all with: ollama pull $(ai-stack-required-models)
+  # Pull them all (one id per `ollama pull`):
+  #   for m in $(agentsmith models --ollama); do ollama pull "$m"; done
   qwen2.5:
     provider: ollama
     endpoint: "${OLLAMA_BASE_URL}/v1"

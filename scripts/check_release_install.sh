@@ -40,6 +40,8 @@ agentsmith version >/dev/null || fail "no agentsmith command after the install"
 if grep -q "Not running from a local checkout" "$work/install.log"; then
   fail "the installer reports a partial install"
 fi
+# The pipeline lock lands where doctor's langgraph hint points (_shared.lock_install).
+[ -f "$HOME/.agent-framework/requirements-pipeline.lock" ] || fail "the installer left out requirements-pipeline.lock"
 
 # The commit a command prints is the one a user runs: `git add -- … && git commit …`.
 printed_commit() { grep -E '^ *git add ' "$1" | tail -1; }
@@ -64,6 +66,11 @@ bash .githooks/process-gate rules check </dev/null > "$work/rules.log" 2>&1 \
   || { cat "$work/rules.log" >&2; fail "the rules port failed"; }
 bash .githooks/process-gate kg check </dev/null > "$work/kg.log" 2>&1 \
   || { cat "$work/kg.log" >&2; fail "kg check failed"; }
+
+step "doctor passes on the fresh install"
+# Phoenix stopped and models not pulled are warnings; the owner resolves from git (DOCTOR-1, DOCTOR-2).
+(cd "$work/new" && agentsmith doctor) > "$work/doctor.log" 2>&1 \
+  || { cat "$work/doctor.log" >&2; fail "agentsmith doctor failed on a fresh install"; }
 
 step "an existing repository: tenant adopt, then the commit it prints"
 mkdir "$work/old" && cd "$work/old" && git init -q || fail "git init"
