@@ -277,6 +277,13 @@ if [ -f "$INSTALLER_DIR/requirements.lock" ]; then
   cp "$INSTALLER_DIR/requirements.lock" "$LOCK_FILE"
   success "requirements.lock installed"
 fi
+# The developer pipeline's lock, beside it but not installed: `agentsmith doctor` and
+# scripts/multi_agent_system.py name it by this path (`_shared.lock_install`), and a
+# release user has no checkout to install it from.
+if [ -f "$INSTALLER_DIR/requirements-pipeline.lock" ]; then
+  cp "$INSTALLER_DIR/requirements-pipeline.lock" "$FRAMEWORK_DIR/requirements-pipeline.lock"
+  success "requirements-pipeline.lock installed (the optional developer pipeline; not installed into the venv)"
+fi
 PY_PIN="$(lock_python_version "$LOCK_FILE")"
 if [ -z "$PY_PIN" ]; then
   error "$LOCK_FILE has no \`uv pip compile … --python-version\` header — not a lock this installer can use."
@@ -634,7 +641,7 @@ header "Step 8: Configuring Identity"
 # address never notices; a second person, or a second tenant, does. And CI has
 # no shell profile at all, so the same code attributed nothing there.
 #
-# Resolution order now (scripts/agent_logger.py:_owner):
+# Resolution order now (scripts/agent_logger.py:resolve_owner, which `agentsmith doctor` asks too):
 #
 #   .agenticframework/tenant.yaml `tenant.owner`
 #     → AGENT_OWNER_ID
@@ -714,6 +721,9 @@ echo "  2. Choose a mode and start the dashboard (every process on this machine 
 echo "     agentsmith mode local        # offline (Ollama)"
 echo "     agentsmith mode hybrid       # cloud (set ANTHROPIC_API_KEY / OPENAI_API_KEY first)"
 echo "     agentsmith dashboard start   # http://localhost:6006"
+echo ""
+echo "     Local mode routes to Ollama models, and \`agentsmith check\` fails until each is pulled:"
+echo "     for m in \$(agentsmith models --ollama); do ollama pull \"\$m\"; done"
 echo ""
 echo "  3. Apply to a project (no hook runs on its own — none is armed machine-wide):"
 echo "     cd /path/to/your-project"

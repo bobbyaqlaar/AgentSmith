@@ -72,7 +72,7 @@ Gates run: `ruff check .` (0.15.20) clean; `pytest scripts/test/test_compose_por
 
 Levers reviewed: `declared-vs-enforced`, `guards-must-be-able-to-fail`, `ambiguous-signals`, `grep-for-siblings`, `docs-match-behaviour`, `runnable-docs`, `prove-it-fails-first`, `fix-the-class-not-the-case`.
 
-KG query: kg:40593bc79a03
+KG query: kg:92b309f9e682
 
 ## Pass 6 — findings: 0
 
@@ -81,3 +81,14 @@ KG query: kg:40593bc79a03
 design's gRPC paragraph ran on from it, so a reader could take port 4317 as a plaintext way around the https rule. The
 paragraph is now its own and says that AgentSmith's own exporter has no gRPC path (no gRPC code in `agentsmith/`), and
 that port 4317 carries other OTLP senders' spans in clear. The loopback default and `PHOENIX_GRPC_BIND` are unchanged.
+
+
+## Pass 7 — findings: 0
+
+A check of this design against `.agent-rfc/designs/fresh-install-says-what-it-needs.md`, which adds two opt-in
+services to `docker-compose.yml` and moves the Envoy overlay's image. Every new published port names loopback:
+`127.0.0.1:${OLLAMA_PORT:-11434}:11434`, `127.0.0.1:${TEMPORAL_PORT:-7233}:7233` and
+`127.0.0.1:${TEMPORAL_UI_PORT:-8233}:8233`; `test_compose_ports_name_a_host.py` reads them and passes. Inside their
+containers both listen on every interface (`OLLAMA_HOST=0.0.0.0` from the image, Temporal's `--ip 0.0.0.0`), which a
+published port needs; the host side is loopback. Proven on alternate ports under a scratch project: each answered on
+`127.0.0.1`. In `templates/onprem-deploy/docker-compose.envoy.yml` only the image line changes; its listeners do not. The `KG query:` line names this change's scope, as the commit gate requires; it was `kg:40593bc79a03`.

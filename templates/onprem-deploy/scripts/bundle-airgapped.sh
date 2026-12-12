@@ -20,7 +20,7 @@ IMAGES=()
 
 case "${PROXY_ENGINE:-traefik}" in
   traefik) IMAGES+=("traefik:v3.1") ;;
-  envoy)   IMAGES+=("envoyproxy/envoy:v1.31-latest") ;;
+  envoy)   IMAGES+=("envoyproxy/envoy:v1.31.10@sha256:caa5b411be1633b90023592a34a7e010c933d6e60206c758f631485e53006865") ;;
 esac
 
 [ "${WITH_DB:-false}" = "true" ] && IMAGES+=("pgvector/pgvector:pg16")
@@ -34,12 +34,21 @@ WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
 
 echo "📥 Pulling ${#IMAGES[@]} image(s)..."
+# A reference pinned as name:tag@sha256:… is pulled at that digest and saved by its tag:
+# `docker save` of a digest loads as an unnamed image, which Compose cannot find offline.
+SAVED=()
 for img in "${IMAGES[@]}"; do
   docker pull "$img"
+  if [[ "$img" == *@sha256:* ]]; then
+    docker tag "$img" "${img%@*}"
+    SAVED+=("${img%@*}")
+  else
+    SAVED+=("$img")
+  fi
 done
 
 echo "💾 Saving images to ${WORKDIR}/images.tar..."
-docker save -o "${WORKDIR}/images.tar" "${IMAGES[@]}"
+docker save -o "${WORKDIR}/images.tar" "${SAVED[@]}"
 
 echo "📦 Packing bundle (images + compose/proxy config)..."
 cp -r docker-compose.yml docker-compose.traefik.yml docker-compose.envoy.yml \

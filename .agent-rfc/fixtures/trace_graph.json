@@ -664,6 +664,33 @@
    ]
   },
   {
+   "id": ".agent-rfc/designs/fresh-install-says-what-it-needs.md",
+   "type": "design",
+   "status": "active",
+   "scope": [
+    "requirements-pipeline.txt",
+    "requirements-pipeline.lock",
+    "scripts/multi_agent_system.py",
+    "scripts/verify_system.py",
+    "scripts/agent_logger.py",
+    "scripts/build_release_assets.sh",
+    "scripts/check_release_install.sh",
+    "scripts/test/**",
+    "install-ai-stack.sh",
+    "agentsmith/machine/**",
+    "agentsmith/models.yaml",
+    "agentsmith/test/**",
+    "docker-compose.yml",
+    "templates/onprem-deploy/**",
+    "README.md",
+    "docs/UserManual.md",
+    "docs/DESIGN.md",
+    "CHANGELOG.md",
+    "docs/PRODUCT_BACKLOG.md"
+   ],
+   "scope_unmatched": []
+  },
+  {
    "id": ".agent-rfc/designs/gate-base-is-the-base-branch.md",
    "type": "design",
    "status": "done",
@@ -3233,6 +3260,10 @@
     [
      10,
      0
+    ],
+    [
+     11,
+     0
     ]
    ],
    "signoff": true
@@ -3259,6 +3290,10 @@
     ],
     [
      5,
+     0
+    ],
+    [
+     6,
      0
     ]
    ],
@@ -3523,6 +3558,33 @@
     [
      4,
      1
+    ],
+    [
+     5,
+     0
+    ]
+   ],
+   "signoff": true
+  },
+  {
+   "id": ".agent-rfc/reviews/fresh-install-says-what-it-needs.md",
+   "type": "review",
+   "passes": [
+    [
+     1,
+     5
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     2
     ],
     [
      5,
@@ -4172,6 +4234,10 @@
     [
      32,
      0
+    ],
+    [
+     33,
+     0
     ]
    ],
    "signoff": true
@@ -4409,6 +4475,10 @@
     ],
     [
      6,
+     0
+    ],
+    [
+     7,
      0
     ]
    ],
@@ -5428,6 +5498,10 @@
     ],
     [
      21,
+     0
+    ],
+    [
+     22,
      0
     ]
    ],
@@ -7581,9 +7655,9 @@
   {
    "id": "agentsmith/machine/ops.py",
    "type": "file",
-   "loc": 672,
+   "loc": 725,
    "in_kg": true,
-   "symbols": 30
+   "symbols": 31
   },
   {
    "id": "agentsmith/machine/policy.py",
@@ -7952,9 +8026,9 @@
   {
    "id": "agentsmith/test/test_machine.py",
    "type": "test",
-   "loc": 374,
+   "loc": 473,
    "in_kg": true,
-   "symbols": 31
+   "symbols": 43
   },
   {
    "id": "agentsmith/test/test_memory_and_vector.py",
@@ -8351,7 +8425,7 @@
   {
    "id": "install-ai-stack.sh",
    "type": "file",
-   "loc": 737,
+   "loc": 747,
    "in_kg": false,
    "symbols": 0
   },
@@ -9562,7 +9636,7 @@
   {
    "id": "scripts/agent_logger.py",
    "type": "file",
-   "loc": 333,
+   "loc": 336,
    "in_kg": true,
    "symbols": 13
   },
@@ -9576,7 +9650,7 @@
   {
    "id": "scripts/build_release_assets.sh",
    "type": "file",
-   "loc": 39,
+   "loc": 40,
    "in_kg": false,
    "symbols": 0
   },
@@ -9597,7 +9671,7 @@
   {
    "id": "scripts/check_release_install.sh",
    "type": "file",
-   "loc": 78,
+   "loc": 85,
    "in_kg": false,
    "symbols": 0
   },
@@ -10183,6 +10257,13 @@
    "symbols": 15
   },
   {
+   "id": "scripts/test/test_doctor_owner.py",
+   "type": "test",
+   "loc": 49,
+   "in_kg": true,
+   "symbols": 4
+  },
+  {
    "id": "scripts/test/test_documented_env_vars_exist.py",
    "type": "test",
    "loc": 201,
@@ -10265,6 +10346,13 @@
    "loc": 752,
    "in_kg": true,
    "symbols": 54
+  },
+  {
+   "id": "scripts/test/test_fresh_install.py",
+   "type": "test",
+   "loc": 95,
+   "in_kg": true,
+   "symbols": 8
   },
   {
    "id": "scripts/test/test_gate_artifacts.py",
@@ -10817,7 +10905,7 @@
    "type": "test",
    "loc": 50,
    "in_kg": true,
-   "symbols": 4
+   "symbols": 3
   },
   {
    "id": "scripts/test/test_verify_system_modes.py",
@@ -10878,9 +10966,9 @@
   {
    "id": "scripts/verify_system.py",
    "type": "file",
-   "loc": 1377,
+   "loc": 1389,
    "in_kg": true,
-   "symbols": 24
+   "symbols": 25
   },
   {
    "id": "scripts/verify_ttft.py",
@@ -10934,7 +11022,7 @@
   {
    "id": "templates/onprem-deploy/scripts/bundle-airgapped.sh",
    "type": "file",
-   "loc": 51,
+   "loc": 60,
    "in_kg": false,
    "symbols": 0
   },
@@ -11287,7 +11375,7 @@
    "to": ".agent-rfc/",
    "type": "evidence",
    "kind": "declared",
-   "resolves": 322
+   "resolves": 324
   },
   {
    "from": "REQ-B7",
@@ -13228,6 +13316,12 @@
    "kind": "derived"
   },
   {
+   "from": "scripts/test/test_doctor_owner.py",
+   "to": "scripts/verify_system.py",
+   "type": "exercises",
+   "kind": "derived"
+  },
+  {
    "from": "scripts/test/test_dotenv_parsing.py",
    "to": "agentsmith/config.py",
    "type": "exercises",
@@ -14730,6 +14824,12 @@
   {
    "from": "agentsmith/machine/ops.py",
    "to": "agentsmith/compliance.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
+   "from": "agentsmith/machine/ops.py",
+   "to": "agentsmith/config.py",
    "type": "imports",
    "kind": "derived"
   },
@@ -20578,6 +20678,12 @@
    "kind": "derived"
   },
   {
+   "from": "scripts/test/test_doctor_owner.py",
+   "to": "scripts/verify_system.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
    "from": "scripts/test/test_documented_env_vars_exist.py",
    "to": "scripts/test/test_env_var_documentation.py",
    "type": "imports",
@@ -21821,6 +21927,12 @@
   },
   {
    "from": "scripts/verify_system.py",
+   "to": "scripts/agent_logger.py",
+   "type": "imports",
+   "kind": "derived"
+  },
+  {
+   "from": "scripts/verify_system.py",
    "to": "scripts/delivery_model.py",
    "type": "imports",
    "kind": "derived"
@@ -21859,15 +21971,15 @@
  "summary": {
   "counts": {
    "file": 297,
-   "test": 237,
+   "test": 239,
    "requirement": 65,
-   "design": 153,
-   "review": 163
+   "design": 154,
+   "review": 164
   },
   "edges": {
-   "imports:derived": 1259,
+   "imports:derived": 1262,
    "evidence:declared": 49,
-   "exercises:derived": 495
+   "exercises:derived": 496
   },
   "requirements": {
    "REQ-B1": {
@@ -21907,7 +22019,7 @@
    },
    "REQ-B6": {
     "title": "Explainability",
-    "evidence_files": 322,
+    "evidence_files": 324,
     "designs": null,
     "code_files": 0,
     "tests": 0

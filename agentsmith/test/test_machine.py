@@ -372,3 +372,102 @@ def test_dashboard_stop_does_not_signal_a_reused_pid(machine, monkeypatch):
 
     assert ops.dashboard_stop(out=lambda _: None) == 0
     assert killed == [] and not pid_file.exists()
+
+
+# ── a fresh install says what it needs (.agent-rfc/designs/fresh-install-says-what-it-needs.md) ──
+
+
+class _Tags:
+    """What Ollama's /api/tags answers: no model pulled."""
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self):
+        return b'{"models": []}'
+
+
+@pytest.mark.parametrize("mode", ["local", "hybrid", "disabled"])
+def test_every_line_that_fails_check_says_so(machine, monkeypatch, mode):
+    """`check` failed on a missing model, a stopped Phoenix or an unset key, and printed ⚠️ for each."""
+    monkeypatch.setattr(ops, "_http_ok", lambda url, timeout=3.0: False)
+    monkeypatch.setattr(ops.urllib.request, "urlopen", lambda *a, **kw: _Tags())
+    monkeypatch.setattr(ops, "required_ollama_models", lambda: ["qwen2.5"])
+    monkeypatch.setattr(ops, "_unresolved_log_entries", lambda log: ["       [MAJOR] t  e  (a / p)"])
+    lines: list[str] = []
+    assert ops.check(out=lines.append, env={"AI_STACK_MODE": mode}) == 1
+    assert [line for line in lines if "⚠️" in line or "🔴" in line] == []
+    expected = {"local": 3, "hybrid": 4, "disabled": 3}[mode]  # Phoenix, the log, and the mode's own
+    assert sum(line.lstrip().startswith("❌") for line in lines) == expected, lines
+
+
+def test_check_names_a_model_not_pulled(machine, monkeypatch):
+    monkeypatch.setattr(ops, "_http_ok", lambda url, timeout=3.0: True)
+    monkeypatch.setattr(ops.urllib.request, "urlopen", lambda *a, **kw: _Tags())
+    monkeypatch.setattr(ops, "required_ollama_models", lambda: ["qwen2.5"])
+    monkeypatch.setattr(ops, "_unresolved_log_entries", lambda log: [])
+    lines: list[str] = []
+    assert ops.check(out=lines.append, env={"AI_STACK_MODE": "local"}) == 1
+    assert "   ❌ [MODEL]   qwen2.5 not found — run: ollama pull qwen2.5" in lines
+
+
+def _key_lines(env_file: Path) -> list[str]:
+    return [line for line in env_file.read_text().splitlines() if line.startswith(ops.AUDIT_KEY)]
+
+
+def test_the_audit_key_is_made_once_private_and_never_printed(tmp_path):
+    """S2-10: Compose resolved the key to "" and the portal refused every decision."""
+    env_file = tmp_path / ".env"
+    said: list[str] = []
+    assert ops.ensure_audit_key(env_file, {}, said.append)
+    [line] = _key_lines(env_file)
+    key = line.split("=", 1)[1]
+    assert re.fullmatch(r"[0-9a-f]{64}", key)
+    assert env_file.stat().st_mode & 0o777 == 0o600
+    assert key not in "".join(said) and str(env_file) in "".join(said)
+    assert ops.ensure_audit_key(env_file, {}, said.append)
+    assert _key_lines(env_file) == [line], "a key it finds is never replaced"
+
+
+def test_the_key_joins_an_existing_env_file_privately(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text("OPS_PORTAL_PASSWORD=s3cret")  # no final newline, readable by all
+    env_file.chmod(0o644)
+    assert ops.ensure_audit_key(env_file, {}, lambda _: None)
+    first, second = env_file.read_text().splitlines()
+    assert first == "OPS_PORTAL_PASSWORD=s3cret" and second.startswith(f"{ops.AUDIT_KEY}=")
+    assert env_file.stat().st_mode & 0o777 == 0o600
+
+
+def test_a_key_the_operator_set_is_kept(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text('OPS_PORTAL_USER=admin\nAUDIT_LOG_HMAC_KEY="mine"  # rotated by hand\n')
+    before = env_file.read_text()
+    assert ops.ensure_audit_key(env_file, {}, lambda _: None)
+    assert env_file.read_text() == before
+    assert ops.ensure_audit_key(tmp_path / "absent.env", {ops.AUDIT_KEY: "from-the-shell"}, lambda _: None)
+    assert not (tmp_path / "absent.env").exists(), "the environment wins, as in Compose"
+
+
+def test_an_empty_assignment_is_replaced_not_shadowed(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text("AUDIT_LOG_HMAC_KEY=\nOPS_PORTAL_USER=admin\n")
+    assert ops.ensure_audit_key(env_file, {}, lambda _: None)
+    [line] = _key_lines(env_file)
+    assert len(line.split("=", 1)[1]) == 64 and "OPS_PORTAL_USER=admin" in env_file.read_text()
+
+
+def test_dashboard_start_stops_when_the_key_cannot_be_written(machine, monkeypatch):
+    compose = machine / ".agent-framework" / "observability" / "docker-compose.yml"
+    compose.parent.mkdir(parents=True)
+    compose.write_text("services: {}\n")
+    (compose.parent / ".env").mkdir()  # a directory where the file should be: reading it fails
+    monkeypatch.setattr(ops.shutil, "which", lambda name: f"/usr/bin/{name}")
+    ran: list[list[str]] = []
+    monkeypatch.setattr(ops.subprocess, "run", lambda cmd, **kw: ran.append(cmd))
+    said: list[str] = []
+    assert ops.dashboard_start(out=said.append, env={}) == 1
+    assert ran == [] and any("could not be written" in line for line in said)

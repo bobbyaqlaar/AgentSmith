@@ -4,7 +4,10 @@
 
 services:
   proxy:
-    image: envoyproxy/envoy:v1.31-latest
+    # An exact release, not the floating `v1.31-latest`. By tag, not digest: an air-gapped
+    # host runs what bundle-airgapped.sh saved, and `docker load` on Docker's classic image
+    # store keeps the tag but not the digest. The bundle pulls this tag at its digest.
+    image: envoyproxy/envoy:v1.31.10
     container_name: onprem-proxy-envoy
     restart: unless-stopped
     command:

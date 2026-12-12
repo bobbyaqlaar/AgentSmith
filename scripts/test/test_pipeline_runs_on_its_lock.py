@@ -6,6 +6,9 @@ fixed release. pip does not uninstall a package nothing requires any more, so an
 orjson 3.13.0 beside the new lock. The invariant is not "no orjson" (`scan` audits the lock's versions, and a fixed
 orjson may return): it is that every distribution the pipeline loads is one `requirements.lock` or
 `requirements-pipeline.lock` pins. Where the installed pipeline is the lock's, this runs it and checks that.
+
+PG-1 (.agent-rfc/designs/fresh-install-says-what-it-needs.md): the lock pins psycopg's binary build, which bundles
+libpq, so a psycopg that cannot load on the lock's own versions is a failure here, not the machine's business.
 """
 
 from __future__ import annotations
@@ -79,7 +82,8 @@ def _off_lock() -> dict[str, tuple[str, str]]:
     """Installed pipeline distributions whose version is not the lock's: the claim is about the lock."""
     pins = _pins(PIPELINE_LOCK)
     off = {}
-    for name in ("langgraph", "langgraph-sdk", "langgraph-checkpoint-postgres", "langchain-core", "langsmith"):
+    for name in ("langgraph", "langgraph-sdk", "langgraph-checkpoint-postgres", "langchain-core", "langsmith",
+                 "psycopg", "psycopg-binary"):
         try:
             installed = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
@@ -105,9 +109,5 @@ def test_the_pipeline_loads_only_what_its_locks_pin():
     assert "langgraph" in loaded, f"the run reported no pipeline distribution: {loaded}"
     pinned = _pins(PIPELINE_LOCK) | _pins(FRAMEWORK_LOCK)
     assert sorted(d for d in loaded if _norm(d) not in pinned) == []
-    # Every import must succeed on the lock's versions, with one exception the machine owns: psycopg cannot load
-    # libpq (scripts/multi_agent_system.py says so too).
-    no_libpq = {name: err for name, err in results.items() if "no pq wrapper available" in err}
-    assert {name: err for name, err in results.items() if err != "ok" and name not in no_libpq} == {}
-    if no_libpq:
-        pytest.skip(f"psycopg cannot load libpq here: imports not checked for {sorted(no_libpq)}")
+    # Every import succeeds on the lock's versions: psycopg's binary build carries libpq.
+    assert {name: err for name, err in results.items() if err != "ok"} == {}

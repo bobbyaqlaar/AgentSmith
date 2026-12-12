@@ -14,6 +14,7 @@ import importlib
 import json
 import os
 import re
+import secrets
 import shutil
 import signal
 import socket
@@ -26,6 +27,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Callable, Mapping, Optional, Sequence
 
+from agentsmith.config import _dotenv_value
 from agentsmith.machine import state
 from agentsmith.machine.policy import (
     approvers_text,
@@ -193,6 +195,12 @@ def check(out: Out = print, env: Optional[Mapping[str, str]] = None) -> int:
     A registry that cannot be read is reported as such. The shell function
     fell back to a hand-kept model list, which had already drifted once and
     told users to pull models nothing routes to.
+
+    It answers "can agents run here now": a model local mode routes to and
+    Ollama does not hold fails it, as a stopped Phoenix does. Every line that
+    fails the check says ❌ (it said ⚠️ while failing). `agentsmith doctor`
+    answers "is the install right" and only warns for both
+    (.agent-rfc/designs/fresh-install-says-what-it-needs.md).
     """
     environ = _env(env)
     current = effective_mode(env)
@@ -203,11 +211,11 @@ def check(out: Out = print, env: Optional[Mapping[str, str]] = None) -> int:
     if _http_ok(endpoint):
         out(f"   ✅ [TRACER]  Phoenix is live at {_shown(endpoint)}")
     else:
-        out("   ⚠️  [TRACER]  Phoenix is offline. Run: agentsmith dashboard start")
+        out("   ❌ [TRACER]  Phoenix is offline. Run: agentsmith dashboard start")
         failed = True
 
     if current == "disabled":
-        out("   ⚠️  [HOOKS]   mode is disabled — hooks muted. Run: agentsmith mode local")
+        out("   ❌ [HOOKS]   mode is disabled — hooks muted. Run: agentsmith mode local")
         failed = True
     elif current in (None, "local"):
         try:
@@ -216,14 +224,14 @@ def check(out: Out = print, env: Optional[Mapping[str, str]] = None) -> int:
             out("   ✅ [ENGINE]  Ollama daemon responding")
             required = required_ollama_models()
             if required is None:
-                out("   ⚠️  [MODEL]   models.yaml could not be read — required models not checked")
+                out("   ❌ [MODEL]   models.yaml could not be read — required models not checked")
                 failed = True
             for model in required or []:
                 # Exact id, or the same id with an implicit ":latest" — never a substring.
                 if model in names or f"{model}:latest" in names:
                     out(f"   ✅ [MODEL]   {model} loaded")
                 else:
-                    out(f"   ⚠️  [MODEL]   {model} not found — run: ollama pull {model}")
+                    out(f"   ❌ [MODEL]   {model} not found — run: ollama pull {model}")
                     failed = True
         except Exception:
             out("   ❌ [ENGINE]  Ollama is offline — run: ollama serve")
@@ -233,12 +241,12 @@ def check(out: Out = print, env: Optional[Mapping[str, str]] = None) -> int:
             if environ.get(key):
                 out(f"   ✅ [CLOUD]   {key.split('_')[0].title()} key present")
             else:
-                out(f"   ⚠️  [CLOUD]   {key} not set")
+                out(f"   ❌ [CLOUD]   {key} not set")
                 failed = True
 
     unresolved = _unresolved_log_entries(Path(".agent-history.log"))
     if unresolved:
-        out(f"   🔴 Unresolved MAJOR/CRITICAL issues: {len(unresolved)}")
+        out(f"   ❌ Unresolved MAJOR/CRITICAL issues: {len(unresolved)}")
         for line in unresolved:
             out(line)
         out("   → Run 'agentsmith promote' or resolve via Phoenix UI.")
@@ -276,7 +284,7 @@ def status(out: Out = print, env: Optional[Mapping[str, str]] = None) -> int:
 
 
 def models(which: str, out: Out = print) -> int:
-    """`agentsmith models --ollama` (for `ollama pull $(…)`) or `--judge`."""
+    """`agentsmith models --ollama` (one `ollama pull` per id: it takes one) or `--judge`."""
     if which == "judge":
         judge = judge_model()
         if not judge:
@@ -293,6 +301,45 @@ def models(which: str, out: Out = print) -> int:
 
 
 # ── dashboard ───────────────────────────────────────────────────────────────
+
+
+AUDIT_KEY = "AUDIT_LOG_HMAC_KEY"
+_AUDIT_KEY_LINE = re.compile(rf"^\s*(?:export\s+)?{AUDIT_KEY}\s*=(.*)$")
+
+
+def ensure_audit_key(env_file: Path, environ: Mapping[str, str], out: Out = print) -> bool:
+    """The portal's audit-signing key, made once if neither the environment nor the stack's
+    `.env` holds one (S2-10). docker-compose.yml refuses to start without it, and a portal
+    without it refuses every audit write, so every HITL decision.
+
+    Never printed, never rotated: rows signed with a key verify only with that key. An empty
+    assignment counts as none and is replaced. The environment wins, as it does in Compose.
+    False when the file cannot be read or written; the caller stops there.
+    """
+    if environ.get(AUDIT_KEY):
+        return True
+    try:
+        text = env_file.read_text(encoding="utf-8") if env_file.is_file() else ""
+        lines = text.splitlines()
+        held = [m.group(1) for m in map(_AUDIT_KEY_LINE.match, lines) if m]
+        if any(_dotenv_value(value) for value in held):
+            return True
+        # Private before the key is in it: the file may already hold other secrets at 644.
+        env_file.touch(mode=0o600, exist_ok=True)
+        env_file.chmod(0o600)
+        line = f"{AUDIT_KEY}={secrets.token_hex(32)}\n"
+        if held:  # only empty assignments: replace them, or the empty one could win
+            kept = "".join(f"{old}\n" for old in lines if not _AUDIT_KEY_LINE.match(old))
+            env_file.write_text(kept + line, encoding="utf-8")
+        else:  # append: the operator's other settings are never rewritten
+            with env_file.open("a", encoding="utf-8") as fh:
+                fh.write(line if not text or text.endswith("\n") else "\n" + line)
+    except OSError as exc:
+        out(f"❌ {AUDIT_KEY} is not set and could not be written to {env_file}: {exc}")
+        return False
+    out(f"🔑 Generated {AUDIT_KEY} in {env_file} (mode 600). The audit log is signed with it, and its rows")
+    out("   verify only with it: back that file up with the database, and never replace the key.")
+    return True
 
 
 def _phoenix_pid_file(env: Optional[Mapping[str, str]] = None) -> Path:
@@ -314,6 +361,8 @@ def dashboard_start(out: Out = print, env: Optional[Mapping[str, str]] = None) -
         out("ℹ  This repo has .agenticframework/no-shared-infra — using a standalone Phoenix, not the shared stack.")
 
     if shutil.which("docker") and compose.is_file() and not opted_out:
+        if not ensure_audit_key(compose.parent / ".env", environ, out):
+            return 1
         out("📊 Starting the standing stack (Phoenix + Postgres + Ops Portal)...")
         rc = subprocess.run(["docker", "compose", "up", "-d"], cwd=compose.parent, check=False).returncode  # noqa: S607 -- docker on PATH; fixed argv
         if rc != 0:
@@ -352,7 +401,11 @@ def dashboard_stop(out: Out = print, env: Optional[Mapping[str, str]] = None) ->
     if shutil.which("docker") and compose.is_file():
         out("🔒 Stopping the standing stack (Phoenix + Postgres + Ops Portal)...")
         # No -v: named volumes (traces, portal data) survive a stop.
-        rc = subprocess.run(["docker", "compose", "down"], cwd=compose.parent, check=False).returncode  # noqa: S607 -- docker on PATH; fixed argv
+        # `down` interpolates the whole file, and the file refuses an unset audit key: a stack
+        # started before the key existed must still stop. `down` never reads the value.
+        environ = {**os.environ, AUDIT_KEY: os.environ.get(AUDIT_KEY) or "unused-by-down"}
+        rc = subprocess.run(["docker", "compose", "down"], cwd=compose.parent, env=environ,  # noqa: S607 -- docker on PATH; fixed argv
+                            check=False).returncode
         out("✅ Stack offline (data preserved — 'docker compose down -v' there to wipe it)" if rc == 0
             else "❌ docker compose down failed — see the output above")
         return rc

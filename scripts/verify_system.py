@@ -32,8 +32,9 @@ import time
 from pathlib import Path
 from typing import Optional
 
+# Not `phoenix`: Phoenix is a server nothing installs here (requirements.txt), checked on
+# its endpoint under "Observability" below (DOCTOR-1).
 REQUIRED_PACKAGES = [
-    "phoenix",  # arize-phoenix
     "opentelemetry",  # opentelemetry-sdk
     "networkx",  # networkx>=3.0
     "langgraph",  # langgraph>=1.2 (soft; requirements-pipeline.lock)
@@ -47,16 +48,13 @@ SOFT_PACKAGES = {"langgraph"}  # warn-only; not hard requirement
 
 # What a missing package's hint names: its distribution, and the command that installs the
 # hashed lock pinning it (the framework's, or the developer pipeline's for LangGraph) into
-# this interpreter (`_shared.lock_install`). Phoenix is a server, not a package anything
-# installs here (requirements.txt).
-_DISTRIBUTIONS = {"phoenix": "arize-phoenix", "opentelemetry": "opentelemetry-sdk"}
+# this interpreter (`_shared.lock_install`).
+_DISTRIBUTIONS = {"opentelemetry": "opentelemetry-sdk"}
 _LOCKS = {"langgraph": "requirements-pipeline.lock"}
 
 
 def install_hint(module: str) -> str:
     distribution = _DISTRIBUTIONS.get(module, module)
-    if module == "phoenix":
-        return f"{distribution} is a server, not a package: `agentsmith dashboard start` runs it"
     return f"{distribution}: {lock_install(_LOCKS.get(module, 'requirements.lock'))}"
 
 
@@ -128,6 +126,27 @@ def _check(label: str, ok: bool, detail: str = "", warn_only: bool = False) -> b
     else:
         print(f"  ❌  {label}" + (f" — {detail}" if detail else ""))
     return ok or warn_only
+
+
+def unresolved_owners() -> int:
+    """Report who the records will name as owner, as `AgentLogger` resolves it, and count
+    the fields that resolve to nothing. Two checks, so each failure names its own fix and
+    doctor's total counts both."""
+    from agent_logger import resolve_owner
+
+    unresolved = 0
+    for label, dotted, env_var, git_key, fix in (
+        ("owner", "tenant.owner", "AGENT_OWNER_ID", "user.email",
+         "git config --global user.email you@example.com"),
+        ("owner name", "tenant.owner_name", "AGENT_OWNER_NAME", "user.name",
+         "git config --global user.name 'Your Name'"),
+    ):
+        value = resolve_owner(dotted, env_var, git_key)
+        resolved = value != "unknown"
+        if not _check(f"{label}: {value}" if resolved else f"{label} unresolved", resolved,
+                      f"set {dotted} in .agenticframework/tenant.yaml, or run: {fix}"):
+            unresolved += 1
+    return unresolved
 
 
 def run_checks() -> bool:
@@ -245,16 +264,9 @@ def run_checks() -> bool:
 
     # ── 6. Agent identity ─────────────────────────────────────────────────────
     print("Identity:")
-    owner_id = os.environ.get("AGENT_OWNER_ID", "")
-    owner_name = os.environ.get("AGENT_OWNER_NAME", "")
-    if not _check(
-        "AGENT_OWNER_ID set", bool(owner_id), "export AGENT_OWNER_ID=you@example.com"
-    ):
-        failures += 1
-    if not _check(
-        "AGENT_OWNER_NAME set", bool(owner_name), "export AGENT_OWNER_NAME='Your Name'"
-    ):
-        failures += 1
+    # The logger's own resolution (tenant.yaml, then AGENT_OWNER_ID, then git), not
+    # the variable alone: the installer no longer exports it (DOCTOR-2).
+    failures += unresolved_owners()
     judge = _resolve_judge_model()
     _check(f"AGENT_JUDGE_MODEL: {judge}", True)
     print()

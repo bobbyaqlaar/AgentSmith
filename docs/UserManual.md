@@ -114,7 +114,7 @@ container, a CI job -- where no file declares the key.
 # Ask the model registry what this install actually routes to, and pull it.
 # Do NOT hardcode a model list — it comes from agentsmith/models.yaml, and inside
 # a tenant repo it picks up that tenant's overrides too.
-ollama pull $(agentsmith models --ollama)     # one-time
+for m in $(agentsmith models --ollama); do ollama pull "$m"; done     # one-time
 
 # Activate local mode
 agentsmith mode local
@@ -1003,7 +1003,7 @@ agentsmith gate kg build
 ### As Needed: Upgrade Local GPU Models
 
 ```bash
-ollama pull $(agentsmith models --ollama)   # re-pulls whatever models.yaml routes to
+for m in $(agentsmith models --ollama); do ollama pull "$m"; done   # re-pulls whatever models.yaml routes to
 ```
 
 ### As Needed: Scrub a Project
@@ -1060,7 +1060,7 @@ agentsmith dashboard start
 curl -s http://localhost:11434/api/tags | python3 -m json.tool
 
 # Pull missing models — agentsmith check names the exact ones
-ollama pull $(agentsmith models --ollama)
+for m in $(agentsmith models --ollama); do ollama pull "$m"; done
 ```
 
 ### Hooks Not Firing in a Repository
@@ -1122,10 +1122,10 @@ program (`agentsmith/cli.py`), so `agentsmith <command> --help` is always curren
 | `agentsmith mode local` | Record 100% local offline mode (Ollama) for every process on this machine, relink the hook templates (developer install only), and run the health check. |
 | `agentsmith mode hybrid` | Record hybrid cloud mode for every process on this machine, relink the hook templates (developer install only), and run the health check. |
 | `agentsmith mode off` | Mute the hooks machine-wide and unlink the hook templates (developer install only). Under an enterprise org policy it is refused (`disabled`) or needs a valid break-glass token, and the attempt is audit-logged. |
-| `agentsmith check` | Full health check: Phoenix, Ollama and the models the registry routes to (or API keys in hybrid), unresolved log entries. Exit 1 when anything fails. |
+| `agentsmith check` | Can agents run here now: Phoenix, Ollama and the models the registry routes to (or API keys in hybrid), unresolved log entries. Exit 1 when anything fails, and every failing line says ❌: in local mode, a model not yet pulled fails it. |
 | `agentsmith status` | Print: mode, hooks on/muted, install mode, Phoenix endpoint, judge, owner, network connectivity. |
 | `agentsmith models --judge` | Print the judge model actually in effect, resolved from the merged registry — not the `AGENT_JUDGE_MODEL` variable, which the registry overrides. cwd-aware, so inside a tenant repo it reports that tenant's judge. |
-| `agentsmith models --ollama` | Print the Ollama model ids the merged registry actually routes to, space-separated — `ollama pull $(agentsmith models --ollama)`. Reads `models.yaml` from the current directory, so inside a tenant repo it reflects that tenant's overrides. Use this rather than a hardcoded list; `agentsmith check` uses the same lookup. |
+| `agentsmith models --ollama` | Print the Ollama model ids the merged registry actually routes to, space-separated — `for m in $(agentsmith models --ollama); do ollama pull "$m"; done`. Reads `models.yaml` from the current directory, so inside a tenant repo it reflects that tenant's overrides. Use this rather than a hardcoded list; `agentsmith check` uses the same lookup. |
 
 ### Dashboard
 
@@ -1174,7 +1174,7 @@ program (`agentsmith/cli.py`), so `agentsmith <command> --help` is always curren
 | `agentsmith gates list` | — | The gates this repo's CI declares — every step tagged `# agentsmith:gate` in `.github/workflows/`, as a table. The same table `docs/validation-checklist.md` carries, generated from the same tags, so there is no second list to drift. |
 | `agentsmith gates run` | `[--only TEXT] [--services] [--fail-fast] [--allow-install]` | Run that list here, before pushing. Three counts, never two: passed, failed, and **skipped** with the reason — a tool that is not installed, a service container CI starts, an expression only CI can answer. Dependency-install lines are dropped and named (this is not a fresh runner); `--allow-install` runs them. It does not reproduce the runner image or the setup steps, so CI stays the authority — this answers "does this gate pass here". |
 | `agentsmith gates repair` | — | Lists commits that reached this repo without passing the gate — a `--no-verify` commit, an unarmed clone, a rebase — and how to bring each under a design and review. The same sweep the hooks run, so this list is the one refusing your commit. |
-| `agentsmith doctor` | `[verify_system flags]` | Runs `scripts/verify_system.py` (the tenant's copy, else the machine's) with the flags given. Among its checks, as warnings: credentials exported in a shell profile, and credentials in this shell that differ from the repository's `.env` — by name and line, never by value. |
+| `agentsmith doctor` | `[verify_system flags]` | Runs `scripts/verify_system.py` (the tenant's copy, else the machine's) with the flags given. With none, it asks whether the install is right, so a fresh install passes: it fails on a missing package, an owner that resolves to nothing (from `tenant.yaml`, `AGENT_OWNER_ID` or `git config`, as the records do) and unresolved log entries. As warnings: Phoenix not answering on its endpoint, Ollama or a model not pulled, credentials exported in a shell profile, and credentials in this shell that differ from the repository's `.env` — by name and line, never by value. |
 | `agentsmith purge-idempotency` | — | Deletes idempotency rows past their TTL (the Maintain (Day-2 Operations) section). |
 | `agentsmith version` | — | The installed framework version. |
 
@@ -1329,7 +1329,7 @@ source .venv/bin/activate
 # psycopg2-binary, redis, temporalio and cryptography, pinned and hashed, as the installer installs them:
 pip install --require-hashes -r requirements.lock
 # langgraph-checkpoint-postgres, for scripts/multi_agent_system.py's staging/production checkpointer
-# (it also needs libpq, the PostgreSQL client library, on this machine):
+# (with psycopg's binary build, which carries libpq: nothing else to install):
 pip install --require-hashes -r requirements-pipeline.lock
 ```
 
@@ -1620,7 +1620,7 @@ Production-runtime extras, only if you'll exercise the Configure Features sectio
 # Run from: AgentSmith root
 source .venv/bin/activate   # activate the venv created in the Install & Start section Prerequisites
 pip install --require-hashes -r requirements.lock            # psycopg2-binary, redis, temporalio, cryptography
-pip install --require-hashes -r requirements-pipeline.lock   # langgraph-checkpoint-postgres (needs libpq on this machine)
+pip install --require-hashes -r requirements-pipeline.lock   # langgraph-checkpoint-postgres, psycopg[binary] (carries libpq)
 ```
 
 **Standing infra:** if Docker is available, `agentsmith dashboard start` manages a
@@ -1632,6 +1632,27 @@ repo's own — see `docker-compose.yml`'s header for the manual equivalent).
 Without Docker, or in a repo that opts out (next paragraph), it falls back
 to a plain-process Phoenix launch with no Postgres/Ops Portal — unchanged
 from the original solo-dev behavior.
+
+**The audit key:** the stack will not start without `AUDIT_LOG_HMAC_KEY`, the key the
+portal signs its audit log with; without it the portal would refuse every audit write,
+and so every HITL decision. `agentsmith dashboard start` writes one, once, to
+`~/.agent-framework/observability/.env` (mode 600) when neither your environment nor
+that file holds one, and says so. It never prints or replaces it: rows signed with a key
+verify only with that key, so back that file up with the database. A bare `docker
+compose up` in that directory refuses with a message naming the fix.
+
+**Ollama and Temporal in the stack (opt-in):** two more services start only when asked,
+with `COMPOSE_PROFILES=ollama,temporal` (or either) in
+`~/.agent-framework/observability/.env`, then `agentsmith dashboard start`:
+
+- `temporal` — Temporal's development server (`temporal server start-dev`, one SQLite
+  file on a volume) on `127.0.0.1:7233`, its UI on `127.0.0.1:8233`; workers use
+  `TEMPORAL_ADDRESS=localhost:7233`. A development server: production runs a Temporal
+  cluster.
+- `ollama` — Ollama on `127.0.0.1:11434`, for a server without a native one. Not on a
+  Mac that runs the Ollama app: that one uses the GPU, Docker's cannot, and both want
+  port 11434 (`OLLAMA_PORT` moves it). Pull into it with
+  `for m in $(agentsmith models --ollama); do docker exec agenticframework-ollama ollama pull "$m"; done`.
 
 **Per-repo opt-out:** `touch .agenticframework/no-shared-infra` before
 `agentsmith tenant init` in a repo that needs full isolation (a client
@@ -2006,7 +2027,7 @@ pip install temporalio
 cp $AGENTSMITH_DIR/examples/oil-price-agent/trigger_workflow.py .
 cp $AGENTSMITH_DIR/examples/oil-price-agent/resolve_hitl.py .
 
-temporal server start-dev &   # or: docker run -p 7233:7233 temporalio/auto-setup
+temporal server start-dev &   # or: COMPOSE_PROFILES=temporal in ~/.agent-framework/observability/.env, then agentsmith dashboard start
 
 set -a && source .env && set +a
 python3 worker.py &            # starts the Temporal worker (background)
@@ -2075,7 +2096,7 @@ echo "AUDIT_LOG_HMAC_KEY=$(openssl rand -hex 32)" >> .env
 and declare the portal's sign-ins in `OPS_PORTAL_USERS` (a JSON list of `{username, password, grants}`): an
 administrator, and a reviewer whose username is their e-mail with `{"role": "hitl_reviewer", "apps":
 ["oil-price-demo"]}`. The requester and the reviewer must be different people. Without `AUDIT_LOG_HMAC_KEY` the
-portal refuses every audit write, and so every human decision.
+stack refuses to start, since the portal would refuse every audit write, and so every human decision.
 
 ```bash
 docker compose up -d

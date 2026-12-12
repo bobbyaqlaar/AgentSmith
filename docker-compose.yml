@@ -6,6 +6,8 @@
 #               two separate logical databases — see init-db/ below)
 #   portal    — Ops Portal (Next.js) — cross-tenant cost/issues/audit
 #               dashboard, RBAC, SSO; see portal/README.md
+#   ollama    — opt-in (profile "ollama"): local models for a server without native Ollama
+#   temporal  — opt-in (profile "temporal"): a development Temporal server and its UI
 #
 # This is the machine-wide standing stack — vendored to
 # ~/.agent-framework/observability/ and managed via `agentsmith dashboard start` /
@@ -70,7 +72,11 @@
 #   OPS_PORTAL_PORT=3000
 #   OPS_PORTAL_USER=admin
 #   OPS_PORTAL_PASSWORD=<set a real one>
-#   AUDIT_LOG_HMAC_KEY=<random 32+ byte string>
+#   AUDIT_LOG_HMAC_KEY=<random 32+ byte string>   REQUIRED: the stack refuses to start
+#                       without it (the portal would refuse every audit write, so every
+#                       HITL decision). `agentsmith dashboard start` writes one here once
+#                       if none is set; back this file up with the database (S2-10).
+#   COMPOSE_PROFILES=ollama,temporal   opt-in services, below
 #   OPS_PORTAL_SYNC_TOKEN=<deprecated shared token; only for a sender already deployed>
 
 services:
@@ -165,7 +171,7 @@ services:
       DATABASE_URL:           "postgresql://${POSTGRES_USER:-phoenix}:${POSTGRES_PASSWORD:-phoenix}@db:5432/agenticframework"
       OPS_PORTAL_USER:        "${OPS_PORTAL_USER:-admin}"
       OPS_PORTAL_PASSWORD:    "${OPS_PORTAL_PASSWORD:-}"
-      AUDIT_LOG_HMAC_KEY:     "${AUDIT_LOG_HMAC_KEY:-}"
+      AUDIT_LOG_HMAC_KEY:     "${AUDIT_LOG_HMAC_KEY:?AUDIT_LOG_HMAC_KEY is not set - the portal signs the audit log with it and refuses every write without it. Run agentsmith dashboard start, which writes one to this directory's .env, or set it there yourself}"
       OPS_PORTAL_SYNC_TOKEN:  "${OPS_PORTAL_SYNC_TOKEN:-}"
       OPS_PORTAL_USERS:       "${OPS_PORTAL_USERS:-}"
       SSO_ENABLED:            "${SSO_ENABLED:-false}"
@@ -207,11 +213,65 @@ services:
     networks:
       - agenticframework
 
+  # ── Ollama (opt-in: COMPOSE_PROFILES=ollama) ────────────────────────────────
+  # Local mode's models, for a server with no native Ollama. Off by default: on a
+  # Mac the native app uses the GPU and Docker cannot, and it already holds 11434.
+  # Pull what models.yaml routes to into this one with
+  #   for m in $(agentsmith models --ollama); do docker exec agenticframework-ollama ollama pull "$m"; done
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama:0.40.22@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06
+    container_name: agenticframework-ollama
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    networks:
+      - agenticframework
+
+  # ── Temporal (opt-in: COMPOSE_PROFILES=temporal) ─────────────────────────────
+  # The durable-workflow server workers connect to (TEMPORAL_ADDRESS=localhost:7233),
+  # with its web UI on 8233. `start-dev` is Temporal's single-process development
+  # server on one SQLite file: right for a dev machine, not for production, which
+  # runs a Temporal cluster (docs/UserManual.md).
+  temporal:
+    profiles: ["temporal"]
+    image: temporalio/temporal:1.10.2@sha256:ab03d4a30532dab7c630599232e4c85b860e8bc874e0d3cb839855d7c373ac00
+    container_name: agenticframework-temporal
+    restart: unless-stopped
+    # The image runs as its `temporal` user; a named volume on its home directory takes
+    # that directory's owner, so the server can write its database there.
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/home/temporal/temporal.db"]
+    ports:
+      - "127.0.0.1:${TEMPORAL_PORT:-7233}:7233"
+      - "127.0.0.1:${TEMPORAL_UI_PORT:-8233}:8233"
+    volumes:
+      - temporal_data:/home/temporal
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "127.0.0.1:7233"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    networks:
+      - agenticframework
+
 # ── Volumes ───────────────────────────────────────────────────────────────────
 volumes:
   phoenix_pg_data:
     driver: local
   phoenix_data:
+    driver: local
+  ollama_models:
+    driver: local
+  temporal_data:
     driver: local
 
 # ── Network ───────────────────────────────────────────────────────────────────

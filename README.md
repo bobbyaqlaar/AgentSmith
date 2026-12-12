@@ -355,7 +355,10 @@ in every design** — P5 and P6 are standing rules a review pass works down inst
 
 **Local offline** — everything on your machine via Ollama, zero API cost; the
 shipped registry routes four roles (`architect` → `developer` → `validator` →
-`fast`) to local models, and `agentsmith models --ollama` prints the exact ids.
+`fast`) to local models, and `agentsmith models --ollama` prints the exact ids
+(`agentsmith check` fails in local mode until each is pulled). The dashboard stack
+starts Ollama and a development Temporal server too when asked
+(`COMPOSE_PROFILES=ollama,temporal`; docs/UserManual.md › Install & Start).
 **Hybrid cloud** — the same roles pointed at frontier providers for complex
 tasks, with automatic local fallback when the network drops. Cloud routes ship
 commented out in `models.yaml`; uncomment one or declare your own to enable

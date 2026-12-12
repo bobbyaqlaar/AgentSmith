@@ -67,7 +67,7 @@ def _git_config(key: str) -> Optional[str]:
     return value or None
 
 
-def _owner(dotted: str, env_var: str, git_key: str) -> str:
+def resolve_owner(dotted: str, env_var: str, git_key: str) -> str:
     """Who is running this: the tenant's declaration, an explicit override, or git.
 
     The git fallback is what lets `AGENT_OWNER_ID` leave the shell profile. The
@@ -79,6 +79,9 @@ def _owner(dotted: str, env_var: str, git_key: str) -> str:
 
     Outside a tenant — the dev-session tooling this logger mostly serves — git
     already knows the answer and needs no configuration at all.
+
+    `agentsmith doctor` (verify_system.py) asks this too, so the health check and the
+    record agree on who the owner is; "unknown" is the one answer it fails.
 
     The import is guarded because `scripts/` is machine-installed and `agentsmith/`
     ships as a pip package: a standalone invocation from a tenant directory has
@@ -131,8 +134,8 @@ class AgentLogger:
         self.orchestrator = orchestrator
         self.session_id = session_id or str(uuid.uuid4())
         self.model = model or os.environ.get("AGENT_DEFAULT_MODEL", "unknown")
-        self.owner_id = _owner("tenant.owner", "AGENT_OWNER_ID", "user.email")
-        self.owner_name = _owner("tenant.owner_name", "AGENT_OWNER_NAME", "user.name")
+        self.owner_id = resolve_owner("tenant.owner", "AGENT_OWNER_ID", "user.email")
+        self.owner_name = resolve_owner("tenant.owner_name", "AGENT_OWNER_NAME", "user.name")
         self.project = _project_name()
         self.tenant_id = _tenant_id()
         self._log_path = _repo_root() / ".agent-history.log"

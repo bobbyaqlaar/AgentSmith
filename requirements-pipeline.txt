@@ -8,3 +8,6 @@ langchain-core>=1.7,<2.0
 langchain-openai>=1.7,<2.0
 langchain-anthropic>=1.7,<2.0
 langgraph-checkpoint-postgres>=3.3,<4.0
+# The binary build bundles libpq, so the checkpointer loads on a machine without the
+# PostgreSQL client library, as the runtime's psycopg2-binary does (PG-1, 2026-12-12).
+psycopg[binary]>=3.3,<4.0
