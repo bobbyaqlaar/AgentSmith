@@ -80,7 +80,7 @@ jobs:
       # Signed provenance for what is published (OB-SUPPLY-CHAIN, keyless through the
       # workflow's own identity): `gh attestation verify` checks a download.
       - name: "Attest build provenance"
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: "dist/*"
 
