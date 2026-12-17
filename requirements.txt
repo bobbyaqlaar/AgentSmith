@@ -62,7 +62,7 @@ psycopg2-binary>=2.9,<3.0
 # Temporal workflow engine (§25)
 temporalio>=1.5,<2.0
 # Budget store backend for agentsmith/llm_gateway.py and agentsmith/idempotency.py (BUDGET_BACKEND/IDEMPOTENCY_BACKEND=redis)
-redis>=5.0,<6.0
+redis>=5.0,<9.0
 # Encrypted HITL blob storage for production trace redaction (§27)
 cryptography>=50.0,<51.0
 # Cloud-native LLM providers for agentsmith/provider_dispatch.py's CloudProviderAdapters —
