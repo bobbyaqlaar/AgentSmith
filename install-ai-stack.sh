@@ -1,0 +1,747 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  AgentSmith Installer — v1.1.0
+#  https://github.com/bobbyaqlaar/AgentSmith  (override AI_STACK_FRAMEWORK_REPO for forks)
+#
+#  Installs once per machine. Safe to re-run (idempotent).
+#  Supports macOS, Linux, and Windows (via WSL/Git Bash).
+#
+#  Usage:
+#    curl -fsSL https://github.com/bobbyaqlaar/AgentSmith/releases/latest/download/install-ai-stack.sh | bash
+#    # or, from a cloned repo:
+#    chmod +x install-ai-stack.sh && ./install-ai-stack.sh
+#
+#  Self-hosted mirror / fork: set AI_STACK_FRAMEWORK_REPO before running, e.g.
+#    AI_STACK_FRAMEWORK_REPO=https://github.com/acme-corp/AgentSmith ./install-ai-stack.sh
+#
+#  It installs the provider — the `agentsmith` command, its scripts, runtime and
+#  templates under ~/.agent-framework — and arms no git hook outside a
+#  repository. A repository comes under the gates with `agentsmith tenant init`
+#  (new) or `agentsmith tenant adopt` (existing), which write its own .githooks.
+# =============================================================================
+
+set -uo pipefail
+
+# ── Mode flag ─────────────────────────────────────────────────────────────────
+# --mode developer (default) or enterprise, recorded in the machine state. Until
+# 3.0.0 developer mode set git's GLOBAL init.templateDir so every `git init` and
+# `git clone` picked up AgentSmith's hooks; 3.0.0 arms none in either mode and
+# puts back the value it recorded (.agent-rfc/designs/vendoring-retired.md).
+INSTALL_MODE="developer"
+FORCE_FLAG_GIVEN=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --force)
+      # Replaced the shell-function block in the profile. There is no block any
+      # more (Step 7), so it does nothing; accepted so existing scripts and docs
+      # that pass it keep working.
+      FORCE_FLAG_GIVEN=1
+      shift
+      ;;
+    --mode)
+      INSTALL_MODE="${2:-developer}"
+      shift 2
+      ;;
+    --mode=*)
+      INSTALL_MODE="${1#--mode=}"
+      shift
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
+if [ "$INSTALL_MODE" != "developer" ] && [ "$INSTALL_MODE" != "enterprise" ]; then
+  echo "❌ --mode must be 'developer' (default) or 'enterprise', got '$INSTALL_MODE'" >&2
+  exit 1
+fi
+
+# ── Constants ─────────────────────────────────────────────────────────────────
+
+FRAMEWORK_VERSION="4.1.2"
+# Overridable for forks/self-hosted mirrors: AI_STACK_FRAMEWORK_REPO=https://github.com/your-org/AgentSmith ./install-ai-stack.sh
+# The literal "<org>" previously here was not a placeholder convention this
+# script substituted anywhere — it was used verbatim as a URL component in
+# release-download fallback paths (SCRIPTS_URL etc. below), which would
+# fail outright the moment any of those fallback paths actually executed
+# (docs/PRODUCT_ARCHIVE.md 5.10).
+FRAMEWORK_REPO="${AI_STACK_FRAMEWORK_REPO:-https://github.com/bobbyaqlaar/AgentSmith}"
+FRAMEWORK_DIR="$HOME/.agent-framework"
+TEMPLATE_DIR="$HOME/.git_templates"
+SCRIPTS_DIR="$FRAMEWORK_DIR/scripts"
+SHARED_DIR="$FRAMEWORK_DIR/shared"
+WORKFLOW_TEMPLATES_DIR="$FRAMEWORK_DIR/workflow-templates"
+# Standing, machine-wide Phoenix + Postgres + Ops Portal stack — shared
+# across every repo on this machine, not
+# scoped to any one project checkout. Managed via `agentsmith dashboard start|stop`.
+OBSERVABILITY_DIR="$FRAMEWORK_DIR/observability"
+
+# The user's shell profile — read, never written: the installer no longer adds
+# anything to it (Step 7 removes what older installs added). Named in hints.
+if [ -n "${ZSH_VERSION:-}" ] || [ "$(basename "${SHELL:-}")" = "zsh" ]; then
+  SHELL_RC="$HOME/.zshrc"
+elif [ -n "${BASH_VERSION:-}" ]; then
+  SHELL_RC="$HOME/.bashrc"
+else
+  SHELL_RC="$HOME/.profile"
+fi
+
+# ── Colours ───────────────────────────────────────────────────────────────────
+
+RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'
+CYAN='\033[0;36m'; BOLD='\033[1m'; RESET='\033[0m'
+
+info()    { echo -e "${CYAN}ℹ${RESET}  $*"; }
+success() { echo -e "${GREEN}✅${RESET} $*"; }
+warn()    { echo -e "${YELLOW}⚠️ ${RESET} $*"; }
+error()   { echo -e "${RED}❌${RESET} $*" >&2; }
+header()  { echo -e "\n${BOLD}${CYAN}$*${RESET}"; echo "────────────────────────────────────────────────"; }
+
+# ── Helpers ───────────────────────────────────────────────────────────────────
+
+command_exists() { command -v "$1" &>/dev/null; }
+
+# ── Banner ────────────────────────────────────────────────────────────────────
+
+echo ""
+echo -e "${BOLD}${CYAN}"
+echo "   ___                  _   _     ___                                  _   "
+echo "  / _ \                | | (_)   / __)                                | |  "
+echo " / /_\ \ __ _  ___ _ __| |_ _  | |__ _ __ __ _ _ __ ___   _____      ___ ___ _ __| | __"
+echo " |  _  |/ _\` |/ _ \ '_ \  _| | |  __| '__/ _\` | '_ \` _ \ / _ \ \ /\ / / / __| '__| |/ /"
+echo " | | | | (_| |  __/ | | | |_| | | |  | | | (_| | | | | | |  __/\ V  V /| \__ \ |  |   < "
+echo " \_| |_/\__, |\___|_| |_|\__|_| |_|  |_|  \__,_|_| |_| |_|\___| \_/\_/ |_|___/_|  |_|\_\\"
+echo "         __/ |"
+echo "        |___/    v${FRAMEWORK_VERSION} — One install. Every agent. Every project."
+echo -e "${RESET}"
+echo ""
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SECTION 1 — PREREQUISITE CHECKS
+# ═══════════════════════════════════════════════════════════════════════════════
+
+header "Step 1: Checking Prerequisites"
+
+PREREQ_FAILED=0
+
+# Python: the framework runs in its own environment (Step 3), never in the
+# system interpreter. uv builds it at the version in .python-version, fetching a
+# managed CPython if the machine has none that matches; without uv, a stock
+# `python3 -m venv` at 3.11+ is the fallback.
+if command_exists uv; then
+  success "uv $(uv --version 2>/dev/null | awk '{print $2}') — builds the framework environment"
+elif command_exists python3; then
+  PY_VERSION=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+  PY_MAJOR=$(echo "$PY_VERSION" | cut -d. -f1)
+  PY_MINOR=$(echo "$PY_VERSION" | cut -d. -f2)
+  if [ "$PY_MAJOR" -ge 3 ] && [ "$PY_MINOR" -ge 11 ] && python3 -c 'import venv, ensurepip' 2>/dev/null; then
+    warn "uv not found — falling back to python3 -m venv (Python $PY_VERSION). Same pinned"
+    warn "  packages, but the interpreter is this machine's, not .python-version's."
+    warn "  Install uv for the pinned interpreter: brew install uv  (or https://docs.astral.sh/uv/)"
+  else
+    error "uv not found, and python3 ($PY_VERSION) is not a 3.11+ interpreter with venv/ensurepip."
+    error "Install uv: brew install uv  (or https://docs.astral.sh/uv/getting-started/installation/)"
+    PREREQ_FAILED=1
+  fi
+else
+  error "Neither uv nor python3 found."
+  error "Install uv: brew install uv  (or https://docs.astral.sh/uv/getting-started/installation/)"
+  PREREQ_FAILED=1
+fi
+
+# Git
+if command_exists git; then
+  GIT_VERSION=$(git --version | awk '{print $3}')
+  success "Git $GIT_VERSION"
+else
+  error "Git not found. Install from https://git-scm.com"
+  PREREQ_FAILED=1
+fi
+
+# Ollama (optional — warn only)
+if command_exists ollama; then
+  success "Ollama $(ollama --version 2>/dev/null | head -1)"
+else
+  warn "Ollama not found — required for local offline mode. Install from https://ollama.com"
+fi
+
+# Docker (optional — warn only)
+if command_exists docker; then
+  success "Docker $(docker --version | awk '{print $3}' | tr -d ',')"
+else
+  warn "Docker not found — required for team-shared Phoenix. Install from https://docker.com"
+fi
+
+if [ "$PREREQ_FAILED" -eq 1 ]; then
+  error "Fix the errors above and re-run the installer."
+  exit 1
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SECTION 2 — DIRECTORY SETUP
+# ═══════════════════════════════════════════════════════════════════════════════
+
+header "Step 2: Creating Framework Directories"
+
+mkdir -p "$FRAMEWORK_DIR"
+mkdir -p "$SCRIPTS_DIR"
+mkdir -p "$SHARED_DIR"
+mkdir -p "$WORKFLOW_TEMPLATES_DIR"
+success "$HOME/.agent-framework/ structure created"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SECTION 3 — PYTHON DEPENDENCIES
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# Where the installer runs from: a checkout (copy from it) or a piped download
+# (fetch release assets). Steps 3-6 all branch on it.
+#
+# Piped (`curl … | bash`), BASH_SOURCE is empty and there is no script path, so
+# there is no checkout, whatever the current directory holds. Falling back to $0
+# ("bash", dirname ".") once copied a tenant's scripts/ over the framework's, and
+# later installed a stale AgentSmith checkout under the banner of a newer release.
+# Run as a file, a checkout is recognised by its own installer and gate launcher.
+INSTALLER_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-/nonexistent/piped}")" 2>/dev/null && pwd || echo "")"
+if { [ ! -f "$INSTALLER_DIR/install-ai-stack.sh" ] || [ ! -f "$INSTALLER_DIR/.githooks/process-gate" ]; }; then
+  INSTALLER_DIR=""
+fi
+
+# Outside a checkout — `curl … | bash` — fetch this release's own source and
+# install from it, through the one path a checkout takes. There used to be a
+# second path: a few directories downloaded piecemeal, warnings about the rest,
+# exit 0. It left a machine whose first commit the gate refused, and no CI ran it
+# (.agent-rfc/designs/release-install-path.md). A download that fails stops here,
+# before anything is written. AI_STACK_RELEASE_BASE: a mirror, or CI's built assets.
+RELEASE_SOURCE=""
+if [ -z "$INSTALLER_DIR" ]; then
+  RELEASE_BASE="${AI_STACK_RELEASE_BASE:-${FRAMEWORK_REPO}/releases/download/v${FRAMEWORK_VERSION}}"
+  RELEASE_SOURCE="$(mktemp -d)"
+  trap 'rm -rf "$RELEASE_SOURCE"' EXIT
+  info "Downloading AgentSmith ${FRAMEWORK_VERSION} from ${RELEASE_BASE}..."
+  if ! command_exists curl; then
+    error "curl is required to install from a release. Or install from a checkout: git clone ${FRAMEWORK_REPO} && ./AgentSmith/install-ai-stack.sh"
+    exit 1
+  fi
+  if ! curl -fsSL "${RELEASE_BASE}/agentsmith-source.tar.gz" -o "$RELEASE_SOURCE/agentsmith-source.tar.gz" \
+     || ! curl -fsSL "${RELEASE_BASE}/agentsmith-source.tar.gz.sha256" -o "$RELEASE_SOURCE/agentsmith-source.tar.gz.sha256"; then
+    error "Could not download ${RELEASE_BASE}/agentsmith-source.tar.gz. Nothing was installed."
+    error "Or install from a checkout: git clone ${FRAMEWORK_REPO} && ./AgentSmith/install-ai-stack.sh"
+    exit 1
+  fi
+  if command_exists shasum; then
+    RELEASE_CHECK=(shasum -a 256 --check --status)
+  elif command_exists sha256sum; then
+    RELEASE_CHECK=(sha256sum --check --status)
+  else
+    error "Neither shasum nor sha256sum found: cannot verify the download. Nothing was installed."
+    exit 1
+  fi
+  if ! (cd "$RELEASE_SOURCE" && "${RELEASE_CHECK[@]}" agentsmith-source.tar.gz.sha256); then
+    error "agentsmith-source.tar.gz does not match its checksum. Nothing was installed."
+    exit 1
+  fi
+  mkdir "$RELEASE_SOURCE/src"
+  if ! tar -xzf "$RELEASE_SOURCE/agentsmith-source.tar.gz" -C "$RELEASE_SOURCE/src"; then
+    error "Could not unpack agentsmith-source.tar.gz. Nothing was installed."
+    exit 1
+  fi
+  INSTALLER_DIR="$RELEASE_SOURCE/src"
+  success "AgentSmith ${FRAMEWORK_VERSION} downloaded and verified"
+fi
+
+header "Step 3: Building the Framework Python Environment"
+
+# The framework's Python dependencies live in ONE environment it owns,
+# ~/.agent-framework/.venv — never in the system interpreter. This step used to
+# `pip install` a hand-kept package list into whatever python3 was first on
+# PATH: on Homebrew's externally-managed Python that only worked through
+# --break-system-packages, a `brew upgrade python` silently dropped every
+# package, and the list had drifted from requirements.txt (it still installed
+# prophet, missed jsonschema, and left arize-phoenix uncapped).
+#
+# What is installed is requirements.lock: compiled from requirements.txt,
+# pinned and hashed, and the same file Self-Test installs — so a machine and CI
+# resolve identical versions. The Python version it was compiled for is read
+# from its own header, so the lock and the interpreter cannot disagree.
+VENV_DIR="$FRAMEWORK_DIR/.venv"
+VENV_PYTHON="$VENV_DIR/bin/python"
+LOCK_FILE="$FRAMEWORK_DIR/requirements.lock"
+
+# The Python version a lock was compiled for, or nothing — which is also how an
+# older install's `pip freeze` output at the same path is told apart.
+lock_python_version() {
+  sed -n 's/.*uv pip compile .*--python-version \([0-9][0-9.]*\).*/\1/p' "$1" 2>/dev/null | head -1
+}
+
+if [ -f "$INSTALLER_DIR/requirements.lock" ]; then
+  cp "$INSTALLER_DIR/requirements.lock" "$LOCK_FILE"
+  success "requirements.lock installed"
+fi
+# The developer pipeline's lock, beside it but not installed: `agentsmith doctor` and
+# scripts/multi_agent_system.py name it by this path (`_shared.lock_install`), and a
+# release user has no checkout to install it from.
+if [ -f "$INSTALLER_DIR/requirements-pipeline.lock" ]; then
+  cp "$INSTALLER_DIR/requirements-pipeline.lock" "$FRAMEWORK_DIR/requirements-pipeline.lock"
+  success "requirements-pipeline.lock installed (the optional developer pipeline; not installed into the venv)"
+fi
+PY_PIN="$(lock_python_version "$LOCK_FILE")"
+if [ -z "$PY_PIN" ]; then
+  error "$LOCK_FILE has no \`uv pip compile … --python-version\` header — not a lock this installer can use."
+  exit 1
+fi
+
+if command_exists uv; then
+  # An environment on a different minor version is rebuilt, not patched: the
+  # lock's markers were resolved for $PY_PIN.
+  if [ -x "$VENV_PYTHON" ]; then
+    VENV_VERSION="$("$VENV_PYTHON" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || echo "")"
+    if [ "$VENV_VERSION" != "$PY_PIN" ]; then
+      info "Rebuilding $VENV_DIR: Python ${VENV_VERSION:-unknown} → $PY_PIN"
+      rm -rf "$VENV_DIR"
+    fi
+  fi
+  info "Installing the pinned packages with uv (Python $PY_PIN)..."
+  if uv venv --quiet --allow-existing --python "$PY_PIN" "$VENV_DIR" \
+     && uv pip sync --quiet --require-hashes --python "$VENV_PYTHON" "$LOCK_FILE"; then
+    success "Framework environment ready: $VENV_DIR (Python $PY_PIN, uv)"
+  else
+    error "uv could not build $VENV_DIR from requirements.lock — see the output above."
+    exit 1
+  fi
+else
+  info "Installing the pinned packages with python3 -m venv + pip (no uv)..."
+  if { [ -x "$VENV_PYTHON" ] || python3 -m venv "$VENV_DIR"; } \
+     && "$VENV_PYTHON" -m pip install --quiet --require-hashes -r "$LOCK_FILE"; then
+    success "Framework environment ready: $VENV_DIR (Python $("$VENV_PYTHON" -c 'import sys; print("%d.%d" % sys.version_info[:2])'), pip — lock compiled for $PY_PIN)"
+  else
+    error "python3 -m venv / pip could not build $VENV_DIR from requirements.lock — see the output above."
+    exit 1
+  fi
+fi
+info "Nothing is installed into, or removed from, the system python3. Packages an"
+info "  earlier install put there are left alone."
+
+# The `agentsmith` command: the framework's own package, installed into that
+# environment. --no-deps because requirements.lock already carries every
+# dependency, pinned and hashed; resolving the package's ranges again could
+# move a version the lock chose. After the sync, because `uv pip sync` removes
+# anything the lock does not list — this package included.
+AGENTSMITH_PACKAGE="$INSTALLER_DIR"
+if command_exists uv; then
+  uv pip install --quiet --no-deps --reinstall --python "$VENV_PYTHON" "$AGENTSMITH_PACKAGE"
+else
+  "$VENV_PYTHON" -m pip install --quiet --no-deps --force-reinstall "$AGENTSMITH_PACKAGE"
+fi
+if [ $? -ne 0 ] || [ ! -x "$VENV_DIR/bin/agentsmith" ]; then
+  error "Could not install the agentsmith command from $AGENTSMITH_PACKAGE — see the output above."
+  exit 1
+fi
+# Linked into ~/.local/bin — uv's own tool directory and the XDG convention.
+# A link, not a copy, so a re-install updates it in place.
+AGENTSMITH_BIN_DIR="$HOME/.local/bin"
+mkdir -p "$AGENTSMITH_BIN_DIR"
+ln -sfn "$VENV_DIR/bin/agentsmith" "$AGENTSMITH_BIN_DIR/agentsmith"
+success "agentsmith command → $AGENTSMITH_BIN_DIR/agentsmith"
+case ":$PATH:" in
+  *":$AGENTSMITH_BIN_DIR:"*) ;;
+  *)
+    warn "$AGENTSMITH_BIN_DIR is not on your PATH. The installer does not edit shell profiles;"
+    warn "  add this line to $SHELL_RC yourself:  export PATH=\"\$HOME/.local/bin:\$PATH\""
+    ;;
+esac
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SECTION 4 — SCRIPTS INSTALLATION
+# ═══════════════════════════════════════════════════════════════════════════════
+
+header "Step 4: Installing Agent Scripts"
+
+if [ -d "$INSTALLER_DIR/scripts" ]; then
+  # Running from cloned repo — copy local scripts
+  cp -r "$INSTALLER_DIR/scripts/." "$SCRIPTS_DIR/"
+  success "Scripts installed"
+fi
+
+# agentsmith/ (the production runtime library) and fixtures/security/ (the control
+# registry the security port reads, file-relative).
+RUNTIME_DIR="$FRAMEWORK_DIR/agentsmith"
+# Where this lived before 4.0.0. Left behind, a stale `runtime` stays importable.
+rm -rf "$FRAMEWORK_DIR/runtime"
+if [ -d "$INSTALLER_DIR/agentsmith" ]; then
+  mkdir -p "$RUNTIME_DIR"
+  cp -r "$INSTALLER_DIR/agentsmith/." "$RUNTIME_DIR/"
+  find "$RUNTIME_DIR" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
+  # Local HITL-gate test-run scratch data (gitignored in the framework's own
+  # checkout, .gitignore:agentsmith/.hitl_blobs/) — a plain `cp -r` from a live
+  # working tree doesn't know that. Committed once into a real tenant before
+  # this exclusion existed; never again.
+  rm -rf "$RUNTIME_DIR/.hitl_blobs"
+  success "agentsmith/ installed"
+fi
+
+FIXTURES_SECURITY_DIR="$FRAMEWORK_DIR/fixtures/security"
+if [ -d "$INSTALLER_DIR/fixtures/security" ]; then
+  # `security/.`, not `security`: when the destination already exists — any
+  # re-install — `cp -r src dest` nests the copy at dest/security/ and leaves
+  # the real one stale.
+  mkdir -p "$FIXTURES_SECURITY_DIR"
+  cp -r "$INSTALLER_DIR/fixtures/security/." "$FIXTURES_SECURITY_DIR/"
+  # The base eval fixtures the evals provider falls back to (file-relative).
+  cp "$INSTALLER_DIR"/fixtures/*_base.json "$FRAMEWORK_DIR/fixtures/" 2>/dev/null || true
+  success "fixtures/security/ installed"
+fi
+
+# The compliance catalogue, its profile templates and the published contracts,
+# all read file-relative by `agentsmith compliance` and `agentsmith conformance`.
+if [ -d "$INSTALLER_DIR/fixtures/compliance" ]; then
+  mkdir -p "$FRAMEWORK_DIR/fixtures/compliance" "$FRAMEWORK_DIR/templates/compliance"
+  cp -r "$INSTALLER_DIR/fixtures/compliance/." "$FRAMEWORK_DIR/fixtures/compliance/"
+  cp -r "$INSTALLER_DIR/templates/compliance/." "$FRAMEWORK_DIR/templates/compliance/"
+  success "compliance catalogue installed"
+fi
+if [ -d "$INSTALLER_DIR/contract" ]; then
+  mkdir -p "$FRAMEWORK_DIR/contract"
+  cp -r "$INSTALLER_DIR/contract/." "$FRAMEWORK_DIR/contract/"
+  success "contract/ installed"
+fi
+
+# The gate's own hooks. `agentsmith tenant init` / `tenant adopt` copy these
+# into a tenant and arm core.hooksPath at them; a machine without them provisions
+# a tenant with NO hooks at all, since a hooks path overrides .git/hooks
+# (.agent-rfc/designs/installed-architectures.md).
+GITHOOKS_DIR="$FRAMEWORK_DIR/.githooks"
+mkdir -p "$GITHOOKS_DIR"
+if [ -d "$INSTALLER_DIR/.githooks" ]; then
+  cp -r "$INSTALLER_DIR/.githooks/." "$GITHOOKS_DIR/"
+  chmod +x "$GITHOOKS_DIR"/* 2>/dev/null || true
+  success "Process-gate hooks installed"
+fi
+
+if [ -d "$INSTALLER_DIR/workflow-templates" ]; then
+  cp -r "$INSTALLER_DIR/workflow-templates/." "$WORKFLOW_TEMPLATES_DIR/"
+  success "Workflow templates installed"
+fi
+
+# agent-rules.yaml — single source of truth for .cursorrules/CLAUDE.md/Antigravity
+# skill generation (docs/DESIGN.md › Ten Operational Pillars, Antigravity Integration). The post-checkout hook reads
+# it from here via scripts/generate-ide-config.py.
+mkdir -p "$FRAMEWORK_DIR/templates"
+if [ -f "$INSTALLER_DIR/templates/agent-rules.yaml" ]; then
+  cp "$INSTALLER_DIR/templates/agent-rules.yaml" "$FRAMEWORK_DIR/templates/agent-rules.yaml"
+  # governance.json is agent-rules.yaml compiled for the process gate, which
+  # runs without pyyaml. Copied together: a machine with one and not the other
+  # has rule files and a gate that disagree.
+  [ -f "$INSTALLER_DIR/templates/governance.json" ] && \
+    cp "$INSTALLER_DIR/templates/governance.json" "$FRAMEWORK_DIR/templates/governance.json"
+  # architectures.yaml is the catalogue `agentsmith tenant init/adopt
+  # --architecture` renders. Read by name like the two above, so it ships with
+  # them: without it, --architecture fails anywhere but a checkout
+  # (scripts/test/test_installer_templates.py).
+  [ -f "$INSTALLER_DIR/templates/architectures.yaml" ] && \
+    cp "$INSTALLER_DIR/templates/architectures.yaml" "$FRAMEWORK_DIR/templates/architectures.yaml"
+  success "agent-rules.yaml + governance.json + architectures.yaml installed"
+fi
+
+# Design/validation playbook docs — agent-rules.yaml's design_review and
+# validation_review skill entries point every generated IDE-rule file
+# (.cursorrules, CLAUDE.md, AGENTS.md, GEMINI.md, copilot-instructions.md,
+# Antigravity skill files) at these two. docs/ is not vendored wholesale —
+# only these two files are, the same narrow-copy pattern already used above
+# for agent-rules.yaml itself rather than all of templates/. Without this
+# step the pointer resolves against $AGENTSMITH_DIR only, which is unset for
+# any tenant running on the installed package rather than a live checkout —
+# `declared-vs-enforced`, applied to this framework's own installer.
+mkdir -p "$FRAMEWORK_DIR/docs"
+if [ -f "$INSTALLER_DIR/docs/design-review-checklist.md" ]; then
+  # review-levers.md too: the process gates (scripts/process_gate.py) validate a
+  # design's cited levers against it, and an installed-mode tenant (KYC
+  # Sentinel) has no copy of its own — its config points at @framework/.
+  cp "$INSTALLER_DIR/docs/design-review-checklist.md" "$INSTALLER_DIR/docs/validation-checklist.md" \
+     "$INSTALLER_DIR/docs/review-levers.md" "$FRAMEWORK_DIR/docs/"
+  success "design/validation playbook docs and review levers installed"
+fi
+
+# On-prem/air-gapped deployment template (Docker Compose + Traefik/Envoy
+# canary+shadow routing, Helm chart for K8s) — opt-in, vendored like
+# agent-rules.yaml above but only ever copied into a tenant repo on
+# explicit request via `agentsmith tenant onprem-scaffold` (docs/PRODUCT_ARCHIVE.md P4
+# on-prem follow-up), never written automatically the way the CI/CD
+# workflow templates are by `agentsmith tenant init`.
+if [ -d "$INSTALLER_DIR/templates/onprem-deploy" ]; then
+  rm -rf "$FRAMEWORK_DIR/templates/onprem-deploy"
+  cp -r "$INSTALLER_DIR/templates/onprem-deploy" "$FRAMEWORK_DIR/templates/onprem-deploy"
+  success "onprem-deploy template installed"
+fi
+
+# Standing observability stack: docker-compose.yml + init-db/ (Phoenix +
+# Postgres) and the Ops Portal source (built into a container image by
+# `agentsmith dashboard start`, not run via npm directly on the host). Vendored the
+# same way scripts/workflow-templates/templates are above — see
+# agentsmith/machine/ops.py (dashboard_start/dashboard_stop) for what actually
+# starts/stops it. Docker itself is optional: if it's not installed,
+# `agentsmith dashboard start` falls back to a standalone Phoenix (uvx)
+# launch and this vendoring step is simply skipped (no error).
+if command_exists docker; then
+  mkdir -p "$OBSERVABILITY_DIR"
+  if [ -f "$INSTALLER_DIR/docker-compose.yml" ]; then
+    cp "$INSTALLER_DIR/docker-compose.yml" "$OBSERVABILITY_DIR/docker-compose.yml"
+    cp -r "$INSTALLER_DIR/init-db" "$OBSERVABILITY_DIR/init-db"
+    mkdir -p "$OBSERVABILITY_DIR/portal"
+    # Exclude node_modules/.next/.env*: the container build runs its own
+    # `npm ci` and `npm run build` (portal/Dockerfile) — copying these
+    # would bloat the vendor step with build artifacts the image rebuilds
+    # anyway, and .env* could leak local dev secrets into the vendored copy.
+    (cd "$INSTALLER_DIR/portal" && tar -cf - --exclude=node_modules --exclude=.next --exclude='.env*' .) \
+      | (cd "$OBSERVABILITY_DIR/portal" && tar -xf -)
+    success "Observability stack (Phoenix + Postgres + Ops Portal) vendored to $OBSERVABILITY_DIR"
+  fi
+else
+  info "Docker not found — skipping standing observability stack (agentsmith dashboard start"
+  info "will use a standalone Phoenix instead). Install Docker to get the"
+  info "full Phoenix + Postgres + Ops Portal stack shared across all repos on this machine."
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SECTION 5 — BASELINE FIXTURES
+# ═══════════════════════════════════════════════════════════════════════════════
+
+header "Step 5: Installing Baseline Fixtures"
+
+# Golden dataset base — generic agent correctness cases
+if [ ! -f "$SHARED_DIR/golden_evals_base.json" ]; then
+  if [ -f "$INSTALLER_DIR/fixtures/golden_evals_base.json" ]; then
+    cp "$INSTALLER_DIR/fixtures/golden_evals_base.json" "$SHARED_DIR/"
+  fi
+  success "Baseline golden dataset written to ~/.agent-framework/shared/"
+else
+  success "Baseline golden dataset already present"
+fi
+
+# Custom judge criteria base
+if [ ! -f "$SHARED_DIR/custom_judge_criteria_base.json" ]; then
+  if [ -f "$INSTALLER_DIR/fixtures/custom_judge_criteria_base.json" ]; then
+    cp "$INSTALLER_DIR/fixtures/custom_judge_criteria_base.json" "$SHARED_DIR/"
+  fi
+  success "Baseline judge criteria written to ~/.agent-framework/shared/"
+else
+  success "Baseline judge criteria already present"
+fi
+
+# Fairness eval suite base (paired bias audits — UAE / ISO theme)
+if [ ! -f "$SHARED_DIR/fairness_evals_base.json" ]; then
+  if [ -f "$INSTALLER_DIR/fixtures/fairness_evals_base.json" ]; then
+    cp "$INSTALLER_DIR/fixtures/fairness_evals_base.json" "$SHARED_DIR/"
+    success "Baseline fairness evals written to ~/.agent-framework/shared/"
+  fi
+else
+  success "Baseline fairness evals already present"
+fi
+if [ ! -f "$SHARED_DIR/fairness_judge_criteria_base.json" ]; then
+  if [ -f "$INSTALLER_DIR/fixtures/fairness_judge_criteria_base.json" ]; then
+    cp "$INSTALLER_DIR/fixtures/fairness_judge_criteria_base.json" "$SHARED_DIR/"
+    success "Baseline fairness judge criteria written to ~/.agent-framework/shared/"
+  fi
+fi
+
+# Security pack templates (SEC-* harness artifacts) — kept here so
+# `agentsmith tenant init` can seed them into a new repository's
+# .agent-rfc/security/. The harness has always LOOKED for these four files in
+# tenant repos; until this step nothing ever PUT them there, so every new
+# tenant started with those controls skipping/failing and had to find
+# fixtures/security/templates/ by reading the framework tree
+# (TestbedFeedback-2026-07-21 G5). Refreshed on every install (unlike the
+# eval fixtures) because these are pristine templates, never the tenant's
+# edited copies — `tenant init` is what refuses to overwrite those.
+if [ -d "$INSTALLER_DIR/fixtures/security/templates" ]; then
+  mkdir -p "$SHARED_DIR/security"
+  cp "$INSTALLER_DIR"/fixtures/security/templates/*.yaml "$SHARED_DIR/security/" 2>/dev/null || true
+  success "Security pack templates written to ~/.agent-framework/shared/security/"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SECTION 6 — NO MACHINE-WIDE GIT HOOKS
+# ═══════════════════════════════════════════════════════════════════════════════
+
+header "Step 6: Retiring Machine-Wide Git Hooks"
+
+# Until 3.0.0 this step pointed git's GLOBAL init.templateDir at
+# $TEMPLATE_DIR, so every repository created or cloned on the machine got four
+# hooks: one vendored AgentSmith's code into it, one tagged and pushed on
+# commit. 3.0.0 arms none (.agent-rfc/designs/vendoring-retired.md): what their
+# pre-commit and commit-msg checked is the gate's commit check now. Put back
+# what was there before, and remove AgentSmith's own templates — each says so
+# in its second line — leaving anything else in the directory alone.
+if [ "$(git config --global init.templateDir 2>/dev/null || echo "")" = "$TEMPLATE_DIR" ]; then
+  PREVIOUS_TEMPLATE_DIR="$(cat "$FRAMEWORK_DIR/previous_template_dir" 2>/dev/null || echo "")"
+  if [ -n "$PREVIOUS_TEMPLATE_DIR" ] && [ "$PREVIOUS_TEMPLATE_DIR" != "$TEMPLATE_DIR" ]; then
+    git config --global init.templateDir "$PREVIOUS_TEMPLATE_DIR"
+    success "git init.templateDir restored to $PREVIOUS_TEMPLATE_DIR"
+  else
+    git config --global --unset init.templateDir
+    success "git init.templateDir unset (AgentSmith had set it; nothing was recorded before)"
+  fi
+fi
+rm -f "$FRAMEWORK_DIR/previous_template_dir"
+for hook in pre-commit commit-msg post-commit post-checkout; do
+  if [ -f "$TEMPLATE_DIR/hooks/$hook" ] && sed -n 2p "$TEMPLATE_DIR/hooks/$hook" | grep -q "^# AgentSmith:"; then
+    rm -f "$TEMPLATE_DIR/hooks/$hook"
+  fi
+done
+success "No git hook is armed outside a repository — agentsmith tenant init or tenant adopt arms a repository's own"
+info "A repository cloned before this keeps copies in .git/hooks; once under the gates, they are not chained."
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SECTION 7 — MACHINE STATE, AND NO SHELL FUNCTIONS
+# ═══════════════════════════════════════════════════════════════════════════════
+
+header "Step 7: Recording Machine State"
+
+# Every operator command is `agentsmith <command>` (agentsmith/cli.py). This step
+# used to append 18 shell functions to the profile, which reached interactive
+# shells only — a git GUI, an IDE, CI and Claude Code's hooks never had them,
+# and a mode "set" by one was an export in one terminal. Machine state is now
+# files under ~/.agent-framework/state/ that every process reads.
+STATE_DIR="$FRAMEWORK_DIR/state"
+mkdir -p "$STATE_DIR"
+printf '%s\n' "$INSTALL_MODE" > "$STATE_DIR/install-mode"
+success "Install mode recorded: $STATE_DIR/install-mode ($INSTALL_MODE)"
+
+# Remove what older installs appended — one implementation, in Python, which
+# `agentsmith uninstall` uses too. It keeps a *.agentsmith-bak of any profile it
+# edits and never edits a block it cannot bound.
+# The old block exported AI_STACK_MODE, which outranks the machine's mode file,
+# so a block left behind is not harmless: every shell that loads it pins the mode.
+if "$VENV_DIR/bin/agentsmith" uninstall --legacy-profile-only; then
+  success "No AgentSmith shell functions left in ~/.zshrc, ~/.bashrc or ~/.profile"
+  info "Terminals opened before this install still carry the old block's AI_STACK_MODE export"
+  info "  until they are closed; \`agentsmith mode\` warns when it sees one."
+else
+  warn "AgentSmith shell functions remain in a shell profile (see above). They export"
+  warn "  AI_STACK_MODE, which outranks \`agentsmith mode\` in every shell that loads them —"
+  warn "  remove them by hand."
+fi
+if [ "$FORCE_FLAG_GIVEN" -eq 1 ]; then
+  info "--force is no longer needed: nothing is written to a shell profile."
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SECTION 8 — IDENTITY PROMPTS
+# ═══════════════════════════════════════════════════════════════════════════════
+
+header "Step 8: Configuring Identity"
+
+# Owner identity is NO LONGER written to the shell profile, and no longer
+# prompted for.
+#
+# It used to be, and "applies to all projects on this machine" was the selling
+# point — which is exactly the problem. An exported variable looks like a
+# deliberate per-deploy override and outranks a tenant's declared `tenant.owner`
+# under the standard precedence, so every repo on the machine reported the
+# installer's answer whatever each tenant declared. One developer with one
+# address never notices; a second person, or a second tenant, does. And CI has
+# no shell profile at all, so the same code attributed nothing there.
+#
+# Resolution order now (scripts/agent_logger.py:resolve_owner, which `agentsmith doctor` asks too):
+#
+#   .agenticframework/tenant.yaml `tenant.owner`
+#     → AGENT_OWNER_ID
+#       → git config user.email
+#
+# Inside a tenant the declaration wins; outside one, git already knows and needs
+# no configuration at all. AGENT_OWNER_ID still works as a deliberate override —
+# a container, a CI job — it is simply not ambient any more.
+if grep -q "^export AGENT_OWNER_ID" "$SHELL_RC" 2>/dev/null; then
+  warn "AGENT_OWNER_ID is exported in $SHELL_RC — it now silently outranks every"
+  warn "  tenant's declared tenant.owner on this machine. Safe to delete that line;"
+  warn "  identity resolves from tenant.yaml, then git config user.email."
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SECTION 9 — FINAL VERIFICATION
+# ═══════════════════════════════════════════════════════════════════════════════
+
+header "Step 9: Verifying Installation"
+
+VERIFY_PASSED=1
+
+# No machine-wide hook: the global template dir is not AgentSmith's.
+if [ "$(git config --global init.templateDir 2>/dev/null || echo "")" = "$TEMPLATE_DIR" ]; then
+  error "git init.templateDir still points at $TEMPLATE_DIR — re-run the installer"
+  VERIFY_PASSED=0
+else
+  success "No machine-wide git hooks (init.templateDir is not AgentSmith's)"
+fi
+
+# The command runs, through the link a user's PATH resolves.
+if AGENTSMITH_VERSION="$("$AGENTSMITH_BIN_DIR/agentsmith" version 2>/dev/null)"; then
+  case "$AGENTSMITH_VERSION" in
+    "$FRAMEWORK_VERSION"|"$FRAMEWORK_VERSION"+*)
+      success "agentsmith $AGENTSMITH_VERSION ($AGENTSMITH_BIN_DIR/agentsmith)"
+      ;;
+    *)
+      error "agentsmith reports $AGENTSMITH_VERSION, and this installer is $FRAMEWORK_VERSION — re-run the installer from outside any AgentSmith checkout"
+      VERIFY_PASSED=0
+      ;;
+  esac
+else
+  error "agentsmith did not run from $AGENTSMITH_BIN_DIR/agentsmith — re-run the installer"
+  VERIFY_PASSED=0
+fi
+
+# Python: the framework environment imports what the hooks and scripts need —
+# checked with the interpreter the hooks resolve, not the system python3.
+if "$VENV_PYTHON" -c "import yaml, networkx, httpx, opentelemetry.sdk" 2>/dev/null; then
+  success "Framework environment imports yaml, networkx, httpx, opentelemetry ($VENV_PYTHON)"
+else
+  error "Framework environment at $VENV_DIR cannot import yaml/networkx/httpx/opentelemetry — re-run the installer"
+  VERIFY_PASSED=0
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# DONE
+# ═══════════════════════════════════════════════════════════════════════════════
+
+echo ""
+echo "════════════════════════════════════════════════════════════════════"
+if [ "$VERIFY_PASSED" -eq 1 ]; then
+  echo -e "${GREEN}${BOLD}  🎉 AgentSmith v${FRAMEWORK_VERSION} installed successfully!${RESET}"
+else
+  echo -e "${YELLOW}${BOLD}  ⚠️  Installation completed with warnings — review errors above.${RESET}"
+fi
+echo "════════════════════════════════════════════════════════════════════"
+echo ""
+echo "  Next steps:"
+echo ""
+echo "  1. Owner identity resolves automatically:"
+echo "     inside a tenant  — .agenticframework/tenant.yaml  tenant.owner"
+echo "     anywhere else    — git config user.email"
+echo "     override         — export AGENT_OWNER_ID=\"you@example.com\""
+echo ""
+echo "  2. Choose a mode and start the dashboard (every process on this machine sees it):"
+echo "     agentsmith mode local        # offline (Ollama)"
+echo "     agentsmith mode hybrid       # cloud (set ANTHROPIC_API_KEY / OPENAI_API_KEY first)"
+echo "     agentsmith dashboard start   # http://localhost:6006"
+echo ""
+echo "     Local mode routes to Ollama models, and \`agentsmith check\` fails until each is pulled:"
+echo "     for m in \$(agentsmith models --ollama); do ollama pull \"\$m\"; done"
+echo ""
+echo "  3. Apply to a project (no hook runs on its own — none is armed machine-wide):"
+echo "     cd /path/to/your-project"
+echo "     agentsmith tenant init <id> --stack <stack>   # a new repository"
+echo "     agentsmith tenant adopt <id>                  # an existing one: prints a plan; --yes to write it"
+echo ""
+echo "  Full documentation:"
+# From a release, the source was a temporary directory: point at the tag instead.
+if [ -n "$RELEASE_SOURCE" ]; then
+  DOCS_AT="${FRAMEWORK_REPO}/blob/v${FRAMEWORK_VERSION}"
+else
+  DOCS_AT="$INSTALLER_DIR"
+fi
+echo "     Readme:     $DOCS_AT/README.md"
+echo "     User guide: $DOCS_AT/docs/UserManual.md"
+echo "     Design:     $DOCS_AT/docs/DESIGN.md"
+echo "════════════════════════════════════════════════════════════════════"
+echo ""
+
+# A failed check above is a failed install: whoever scripted this must be able to tell.
+[ "$VERIFY_PASSED" -eq 1 ] || exit 1

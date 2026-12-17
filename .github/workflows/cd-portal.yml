@@ -1,0 +1,122 @@
+name: "CD: Ops Portal Deploy"
+
+# Deploys the AgentSmith Ops Portal (portal/Dockerfile) to Cloud Run.
+# Runs on push to main. Staging deploys on every push; production requires
+# a manual approval gate via the GitHub Environment protection rule.
+
+# ── GCP PROMOTION SUSPENDED (2026-08-12, until further notice) ────────────────
+# Automatic promotion on push is switched off by request. The `push:` trigger
+# below is commented out rather than deleted, and everything else — the job, the
+# WIF auth, the deploy steps, the runbooks in docs/UserManual.md — is retained
+# unchanged, so resuming is uncommenting four lines.
+#
+# `workflow_dispatch` is deliberately LEFT ENABLED: suspending *automatic*
+# promotion is not the same as removing the ability to deploy on purpose. Say
+# the word if you want manual runs gated too, and this becomes `if: false` on
+# the job instead.
+#
+# Nothing already deployed is torn down by this. The Cloud Run resources stay
+# up and serving whatever was last promoted; they simply stop being replaced.
+on:
+  # push:                                   # SUSPENDED — see banner above
+  #   branches: ["main"]
+  #   paths:
+  #     - "portal/**"
+  #     - ".github/workflows/cd-portal.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: cd-portal-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    name: "Deploy Portal → Staging"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    env:
+      GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    outputs:
+      ar_image: ${{ steps.ar-push.outputs.ar_image }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to GCP
+        uses: ./.github/actions/gcp-auth
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Build & push container image
+        id: image
+        uses: ./.github/actions/build-push-ghcr
+        with:
+          dockerfile_path: portal/Dockerfile
+          context: portal
+
+      - name: Push to Artifact Registry
+        id: ar-push
+        run: |
+          [[ -z "$GCP_PROJECT_ID" ]] && { echo "❌ GCP_PROJECT_ID is not set — check the GitHub Environment secret."; exit 1; }
+          ar_tag="us-central1-docker.pkg.dev/${GCP_PROJECT_ID}/agentsmith-portal/portal:$(git rev-parse --short HEAD)"
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+          docker pull "${{ steps.image.outputs.image_ref }}"
+          docker tag "${{ steps.image.outputs.image_ref }}" "$ar_tag"
+          docker push "$ar_tag"
+          # Capture digest so production can pull the exact same image bytes
+          digest=$(docker inspect --format='{{index .RepoDigests 0}}' "$ar_tag")
+          echo "ar_image=${digest}" >> "$GITHUB_OUTPUT"
+          echo "IMAGE_REF=$ar_tag" >> "$GITHUB_ENV"
+
+      - name: Deploy to staging
+        uses: ./.github/actions/deploy-placeholder
+        with:
+          deploy_command: ${{ secrets.DEPLOY_COMMAND }}
+          environment_label: staging
+
+  deploy-production:
+    name: "Deploy Portal → Production"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    needs: deploy-staging
+    env:
+      GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to GCP
+        uses: ./.github/actions/gcp-auth
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Promote staging image to production
+        run: |
+          [[ -z "$GCP_PROJECT_ID" ]] && { echo "❌ GCP_PROJECT_ID is not set — check the GitHub Environment secret."; exit 1; }
+          ar_digest="${{ needs.deploy-staging.outputs.ar_image }}"
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+          # Retag the exact staging-built digest as the production tag (no rebuild)
+          prod_tag="us-central1-docker.pkg.dev/${GCP_PROJECT_ID}/agentsmith-portal/portal:$(git rev-parse --short HEAD)-prod"
+          docker pull "$ar_digest"
+          docker tag "$ar_digest" "$prod_tag"
+          docker push "$prod_tag"
+          echo "IMAGE_REF=$prod_tag" >> "$GITHUB_ENV"
+
+      - name: Deploy to production
+        uses: ./.github/actions/deploy-placeholder
+        with:
+          deploy_command: ${{ secrets.DEPLOY_COMMAND }}
+          environment_label: production

@@ -1,0 +1,250 @@
+# AgentSmith — packaging for the production runtime (TestbedFeedback G6).
+#
+# Why this exists: `agentsmith/` was importable only by putting the framework
+# checkout (or the agentsmith/ directory itself) on sys.path. That ambiguity is
+# what produced the `try: from agentsmith.X import Y / except ImportError: from X
+# import Y` dance in 8 runtime modules — every module had to work under both
+# layouts because neither was guaranteed. A tenant additionally needed a
+# path-bootstrap module before it could import anything, and its Dockerfile
+# had to COPY the framework from a parent directory, so the image could not
+# be built from the tenant repo alone.
+#
+# Installing makes `import agentsmith` unconditional, so the fallbacks are gone
+# and a tenant can just depend on the framework:
+#
+#     pip install -e /path/to/AgenticFramework          # local checkout
+#     pip install "agentsmith-runtime @ git+https://github.com/bobbyaqlaar/AgentSmith@v1.1.0"
+#
+# Scope: only `agentsmith/` is packaged. `scripts/` stays file-invoked — it is
+# installed to ~/.agent-framework by install-ai-stack.sh and run as
+# `python3 scripts/foo.py`, and several of its filenames contain dashes, so
+# it is not importable as a package anyway.
+#
+# NOTE on the import name: the package is distributed as `agentsmith-runtime`
+# and imports as `agentsmith`. `agentsmith` on PyPI is an unrelated project.
+# Until 4.0.0 it imported as `runtime`, a generic name that could collide in any
+# tenant (.agent-rfc/designs/package-agentsmith.md).
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentsmith-runtime"
+version = "4.1.2"
+description = "AgentSmith production runtime — LLM gateway, guardrails, durable workflow helpers"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "AGPL-3.0-only" }
+authors = [{ name = "Bobby Rajagopal" }]
+keywords = ["agents", "llm", "guardrails", "observability", "temporal"]
+
+# Kept in sync with agentsmith/requirements-runtime.txt, which stays the
+# canonical list for deployments that vendor rather than install.
+dependencies = [
+    "httpx>=0.25,<1.0",
+    "tenacity>=8.2,<10.0",
+    "pyyaml>=6.0,<7.0",
+    "pydantic>=2.0,<3.0",
+]
+
+[project.scripts]
+# The framework's entry point. Everything a user does went through fifteen zsh
+# functions written into ~/.zshrc — undrifting them, testing them, or running
+# them on Windows or in a container was impossible. A console script is none of
+# those things. See agentsmith/cli.py for the migration path.
+agentsmith = "agentsmith.cli:main"
+
+[project.optional-dependencies]
+# Backends are optional so a tenant that only needs the gateway + guardrails
+# doesn't pull psycopg2/boto3/temporalio. Matches how the runtime imports
+# them lazily inside the methods that need them.
+postgres = ["psycopg2-binary>=2.9,<3.0"]
+redis = ["redis>=5.0,<6.0"]
+temporal = ["temporalio>=1.5,<2.0"]
+hitl = ["cryptography>=50.0,<51.0"]
+# Exact token counts for conversation_memory. Optional because it is a compiled
+# wheel and a tenant that never builds a chat buffer should not carry it — but
+# WITHOUT it the buffer falls back to an estimate, and that estimate reads
+# Arabic about 65% low, so a budget sized to a context window silently holds
+# roughly three times what it thinks. The fallback errs high now and says once
+# that it is estimating; this is how you turn it off.
+tokenizer = ["tiktoken>=0.5,<1.0"]
+cloud = ["google-auth>=2.30,<3.0", "boto3>=1.34,<2.0", "aiohttp>=3.9,<4.0"]
+all = [
+    "tiktoken>=0.5,<1.0",
+    "psycopg2-binary>=2.9,<3.0",
+    "redis>=5.0,<6.0",
+    "temporalio>=1.5,<2.0",
+    "cryptography>=50.0,<51.0",
+    "google-auth>=2.30,<3.0",
+    "boto3>=1.34,<2.0",
+    "aiohttp>=3.9,<4.0",
+]
+dev = ["pytest>=9.0,<10.0", "pytest-asyncio>=1.3,<2.0"]
+
+[project.urls]
+Homepage = "https://github.com/bobbyaqlaar/AgentSmith"
+
+[tool.setuptools]
+# A wheel is conveyed: it must carry the licence and the notice.
+license-files = ["LICENSE", "NOTICE"]
+# Explicit list, not auto-discovery: the repo root also contains scripts/,
+# portal/, templates/, examples/ and fixtures/, none of which are Python
+# packages meant for distribution.
+packages = ["agentsmith", "agentsmith.workflows", "agentsmith.machine"]
+
+[tool.setuptools.package-data]
+agentsmith = ["models.yaml", "requirements-runtime.txt"]
+
+# ── Lint ──────────────────────────────────────────────────────────────────────
+#
+# Ruff had no configuration and was not run by CI or any hook, so it ran on its
+# defaults (E4, E7, E9, F) whenever someone happened to invoke it. That is why
+# the repo accumulated `# noqa` codes for rules that were never enabled —
+# BLE001, N802, D401, A002 — suppressions that read as "checked and waived"
+# while nothing checked. RUF100 is selected below precisely to keep that from
+# happening again.
+#
+# The selection is deliberate rather than maximal. `BLE` was measured and
+# rejected: it reports 130, which is this repo's deliberate fail-open idiom
+# already governed by scripts/check_bare_except.py's stricter rule that each one
+# carry a `# fail-open:` justification.
+#
+# `S` (flake8-bandit) was rejected once on a count of 1429 — but that count was
+# the test tree's asserts and subprocess calls. Outside the tests it raised 217,
+# each triaged (.agent-rfc/designs/ruff-s-rules.md): the real ones were fixed,
+# and every remaining waiver is an inline `# noqa: S… -- <reason>` that RUF100
+# holds to a finding that still exists. `bandit -ll` in supply-chain.yml covers
+# medium severity and up; `S` here is what catches the low-severity families —
+# a variable argv, a swallowed exception, an assert that `python -O` removes.
+#
+# What IS here earns its place: PLW1510 caught `subprocess.run` without an
+# explicit `check`, which is exactly how notifier._notify_osascript reported
+# every attempt as delivered however osascript exited.
+[tool.ruff]
+line-length = 120
+extend-exclude = [".venv", "node_modules", ".next", "portal/.next"]
+
+[tool.ruff.lint]
+select = ["E", "F", "N", "B", "RUF", "PLW1510", "S"]
+ignore = [
+    # Em dashes and typographic quotes are house style in this codebase's
+    # comments, which carry the reasoning rather than restating the code.
+    "RUF001", "RUF002", "RUF003",
+    # `CircuitBreakerTripped` is a signal, not a fault report, and it is public
+    # API for tenants that call the breaker directly. An Error suffix would be
+    # a rename for a naming rule.
+    "N818",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests bind fixtures and doubles at module scope after a sys.path insert.
+"*/test/*" = ["E402"]
+# Test code is held to the test tree's job, not to production's: pytest asserts
+# with `assert` (S101); the tests drive git and the framework's CLIs with the
+# paths they build, which is what is under test (S603, S607); and a token in a
+# test is a fixture (S105, S106, S107). Anything else in a test is waived inline.
+"agentsmith/test/**" = ["S101", "S603", "S607", "S105", "S106", "S107"]
+"scripts/test/**" = ["S101", "S603", "S607", "S105", "S106", "S107"]
+".github/scratch-tenants/**/tests/**" = ["S101"]
+# Fully-qualified protobuf type URLs — e.g.
+# "type.googleapis.com/envoy.extensions.filters.network.http_connection_manager
+# .v3.HttpConnectionManager" — are single tokens. Wrapping one changes the
+# config this script emits. A narrow exemption with a reason, not a waiver.
+"templates/onprem-deploy/scripts/render-envoy-config.py" = ["E501"]
+
+# ── Types ─────────────────────────────────────────────────────────────────────
+#
+# SHIPPED RUNTIME ONLY. Two exclusions, both deliberate:
+#
+#   agentsmith/test/ — 20 of the original 33 errors were `method-assign` from
+#   monkeypatching doubles onto real objects, which is what a test double IS.
+#   Type-checking there fights the pattern instead of finding defects.
+#
+#   scripts/ — the dev-lifecycle harness, not what a tenant imports.
+#
+# It earns its place on one finding: `_invoke` declared `-> tuple[str, int, int]`
+# while returning `parse_response`'s Optionals. That annotation was a false
+# guarantee, and it is precisely the guarantee scripts/cost_router.py trusted
+# when it passed None into the circuit breaker — where the TypeError landed in a
+# fail-open handler and the call went unmetered on both tiers. Review found that
+# one after it shipped; mypy names it in milliseconds.
+[tool.mypy]
+# Pinned to the minimum supported version, so the gate answers the same question
+# everywhere. Unpinned, mypy targets whatever interpreter it happens to run
+# under, and that is not a property of this repo: on one laptop, `mypy` through
+# a pyenv shim reported 9 errors, the same mypy aimed at the system python
+# reported 3, and CI reported none. All three were "the mypy gate".
+#
+# The comment this replaces said pinning made the run die inside numpy's stubs,
+# which ship 3.12+ syntax. Measured again before changing it: zero stub failures
+# under the pin. Whatever mypy or numpy version that was true of, it is not true
+# of the ones pinned in `lint` below — and an unreproducible gate was the larger
+# cost. If a dependency's stubs do break under 3.11 again, exclude that
+# dependency rather than un-pinning the language version for the whole repo.
+python_version = "3.11"
+files = ["agentsmith"]
+exclude = ["agentsmith/test/"]
+ignore_missing_imports = true
+
+# `ignore_missing_imports` does NOT cover a library that has a published stub
+# package — mypy reports `import-untyped` and names the package instead, which
+# is the more useful answer. `types-PyYAML` is installed alongside mypy in CI.
+# Local runs passed because the venv happened to have it; CI did not. Recording
+# it here so the next person is not diagnosing an environment difference.
+
+
+[tool.mutmut]
+# The exhaustive half of this repo's mutation testing. scripts/mutation_check.py
+# holds the hand-picked half — properties someone chose to defend; mutmut
+# enumerates the ones nobody thought of. It is ADVISORY: its CI job does not
+# gate a merge, because a surviving mutant is a question ("is this line
+# asserted, and should it be?") rather than a defect, and treating every one as
+# a failure is how a team learns to ignore the report.
+# "." and not "agentsmith": mutmut puts `mutants/<source_path>` on sys.path, so it
+# wants the directory CONTAINING the package. With "agentsmith" it inserted
+# mutants/agentsmith, `import agentsmith.x` kept resolving to the real tree, and no
+# mutant was ever exercised — the run reported "could not find any test case
+# for any mutant" and would have been a green CI job asserting nothing.
+# only_mutate below is what keeps the scope small; this only widens the copy.
+source_paths = ["."]
+do_not_mutate = ["agentsmith/test/*", "scripts/test/*"]
+
+# Scoped to the guard modules rather than all of agentsmith/. These are the files
+# where an unasserted line is a control that has quietly stopped holding, which
+# is what this is for; a full run over agentsmith/ takes long enough that nobody
+# would read the result. Widen it deliberately, not by accident.
+only_mutate = [
+    "agentsmith/prompt_guard.py",
+    "agentsmith/input_guardrail.py",
+    "agentsmith/pii_patterns.py",
+    "agentsmith/trace_redactor.py",
+    "agentsmith/structured_output.py",
+    "agentsmith/conversation_memory.py",
+    "agentsmith/environment.py",
+    "agentsmith/luhn.py",
+    "agentsmith/embeddings.py",
+    "agentsmith/vector_store.py",
+]
+
+# mutmut copies the source tree into mutants/ and runs the suite from there.
+# Anything the suite reads from OUTSIDE agentsmith/ is not in that copy, so tests
+# that stat scripts/ or assert something about the framework's own location
+# fail on the copy for reasons unrelated to any mutant. Rather than deselect
+# them one at a time, the selection is the suites that actually exercise the
+# modules above.
+#
+# WHAT THIS COSTS, stated because it changes how the number reads: a mutant
+# killed only by a test outside this list will be reported as surviving. The
+# survivor count is therefore an upper bound and a reading list, not a score —
+# which is also why the job is advisory.
+pytest_add_cli_args_test_selection = [
+    "agentsmith/test/test_prompt_guard.py",
+    "agentsmith/test/test_input_guardrail.py",
+    "agentsmith/test/test_trace_redactor.py",
+    "agentsmith/test/test_structured_output.py",
+    "agentsmith/test/test_memory_and_vector.py",
+    "agentsmith/test/test_degraded_defaults.py",
+    "agentsmith/test/test_luhn_parity.py",
+]

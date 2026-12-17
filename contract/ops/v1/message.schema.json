@@ -1,0 +1,387 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentsmith.dev/contract/ops/v1/message.schema.json",
+  "title": "An Ops message",
+  "description": "One message an app sends its portal's Ops ingest (contract/ops/v1/protocol.md). No message names a tenant: the Ops token decides.",
+  "$defs": {
+    "ComplianceRecordMessage": {
+      "additionalProperties": true,
+      "description": "One record from a worker's compliance outbox (contract/compliance/v1).",
+      "properties": {
+        "schema": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema",
+          "type": "integer"
+        },
+        "kind": {
+          "const": "compliance_record",
+          "default": "compliance_record",
+          "title": "Kind",
+          "type": "string"
+        },
+        "record_id": {
+          "minimum": 1,
+          "title": "Record Id",
+          "type": "integer"
+        },
+        "record_kind": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Record Kind",
+          "type": "string"
+        },
+        "payload": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "prev_hash": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Prev Hash",
+          "type": "string"
+        },
+        "record_hash": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Record Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_id",
+        "record_kind",
+        "payload",
+        "created_at",
+        "prev_hash",
+        "record_hash"
+      ],
+      "title": "ComplianceRecordMessage",
+      "type": "object"
+    },
+    "DeadLetterMessage": {
+      "additionalProperties": true,
+      "description": "A task that needs a human, or an engineer, before it can go on.",
+      "properties": {
+        "schema": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema",
+          "type": "integer"
+        },
+        "kind": {
+          "const": "dead_letter",
+          "default": "dead_letter",
+          "title": "Kind",
+          "type": "string"
+        },
+        "task_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "error": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Error",
+          "type": "string"
+        },
+        "payload": {
+          "title": "Payload"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "workflow_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Workflow Id"
+        },
+        "gate_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gate Id"
+        }
+      },
+      "required": [
+        "task_id",
+        "error",
+        "payload"
+      ],
+      "title": "DeadLetterMessage",
+      "type": "object"
+    },
+    "RunMessage": {
+      "additionalProperties": true,
+      "description": "One run's status. Usage is absent, never zero, when the provider reported none.",
+      "properties": {
+        "schema": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema",
+          "type": "integer"
+        },
+        "kind": {
+          "const": "run",
+          "default": "run",
+          "title": "Kind",
+          "type": "string"
+        },
+        "run_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "running",
+            "success",
+            "degraded",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "workflow_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Workflow Id"
+        },
+        "trace_id": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "not": {
+            "const": "00000000000000000000000000000000"
+          },
+          "title": "Trace Id"
+        },
+        "error_summary": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Summary"
+        },
+        "input_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Tokens"
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Tokens"
+        },
+        "cost_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost Usd"
+        },
+        "framework_version": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Framework Version"
+        },
+        "app_commit": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{7,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "App Commit"
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "enum": [
+                "development",
+                "staging",
+                "production"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Environment"
+        }
+      },
+      "required": [
+        "run_id",
+        "status"
+      ],
+      "title": "RunMessage",
+      "type": "object"
+    },
+    "SettingsMessage": {
+      "additionalProperties": true,
+      "description": "What the tenant declares the portal should know. Never a secret: the\nreplay key is the portal's to issue.",
+      "not": {
+        "required": [
+          "replay_webhook_secret"
+        ]
+      },
+      "properties": {
+        "schema": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema",
+          "type": "integer"
+        },
+        "kind": {
+          "const": "settings",
+          "default": "settings",
+          "title": "Kind",
+          "type": "string"
+        },
+        "budget_cap_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Budget Cap Usd"
+        },
+        "replay_webhook_url": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "pattern": "^https://",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Replay Webhook Url"
+        }
+      },
+      "title": "SettingsMessage",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "compliance_record": "#/$defs/ComplianceRecordMessage",
+      "dead_letter": "#/$defs/DeadLetterMessage",
+      "run": "#/$defs/RunMessage",
+      "settings": "#/$defs/SettingsMessage"
+    },
+    "propertyName": "kind"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/RunMessage"
+    },
+    {
+      "$ref": "#/$defs/DeadLetterMessage"
+    },
+    {
+      "$ref": "#/$defs/SettingsMessage"
+    },
+    {
+      "$ref": "#/$defs/ComplianceRecordMessage"
+    }
+  ]
+}

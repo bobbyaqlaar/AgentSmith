@@ -1,0 +1,81 @@
+# AgentSmith — Python Dependencies
+#
+# The ONE list of what the framework's scripts, runtime and tests import. Not
+# installed directly: requirements.lock is compiled from it (the command is in
+# that file's header) and is what CI and install-ai-stack.sh install, into
+# ~/.agent-framework/.venv at the Python version in .python-version. Change a
+# range here, then recompile the lock in the same commit —
+# scripts/test/test_framework_python_env.py fails if they disagree.
+
+# ── Observability ─────────────────────────────────────────────────────────────
+# arize-phoenix is NOT here: nothing imports it — it is a server, run as the
+# Docker stack's image or, without Docker, isolated via `uvx --from arize-phoenix`.
+opentelemetry-sdk>=1.45.2,<2.0
+opentelemetry-exporter-otlp-proto-http>=1.45.2,<2.0
+opentelemetry-api>=1.20,<2.0
+
+# ── Agent frameworks ──────────────────────────────────────────────────────────
+# None here. LangGraph, LangChain and LangGraph's Postgres checkpointer moved to
+# requirements-pipeline.txt: only the developer pipeline (scripts/multi_agent_system.py)
+# uses them, and AgentSmith's runtime never does.
+
+# ── Knowledge Graph ───────────────────────────────────────────────────────────
+networkx>=3.0,<4.0
+
+# ── Token counting and cost routing ──────────────────────────────────────────
+# Direct: it used to arrive only through LangChain.
+pydantic>=2.0,<3.0
+tiktoken>=0.5,<1.0
+
+# ── HTTP client ───────────────────────────────────────────────────────────────
+httpx>=0.25,<1.0
+
+# ── Cross-platform notifications ─────────────────────────────────────────────
+plyer>=2.1,<3.0
+
+# ── Resilience ────────────────────────────────────────────────────────────────
+tenacity>=8.2,<10.0
+
+# NOTE: openinference-instrumentation-* and langchain-community were removed
+# (2026-09-14) — nothing imports them.
+# NOTE: prophet/pandas/numpy were removed (2026-07-11) — nothing in scripts/,
+# agentsmith/, or examples/ imports them, and prophet alone pulls a cmdstan
+# toolchain. A tenant app that forecasts (e.g. an oil-price tracker) declares
+# them in its OWN requirements.txt; pandas/numpy still arrive transitively
+# where libraries above need them.
+
+# ── Config and serialisation ──────────────────────────────────────────────────
+pyyaml>=6.0,<7.0
+# Security harness artifact validation (scripts/security/runners/risk_register.py)
+jsonschema>=4.0,<5.0
+
+# ── Database (PostgreSQL for team-shared Phoenix) ─────────────────────────────
+psycopg2-binary>=2.9,<3.0
+# Optional: pgvector extension must be installed on the Postgres server for
+# VECTOR_BACKEND=postgres (agentsmith/vector_store.py). Not a pip package.
+
+# ── RAG / local embeddings (optional — default EMBEDDER=hash needs nothing) ──
+# pip install 'sentence-transformers>=3.0,<4.0' then EMBEDDER=sentence-transformers
+# sentence-transformers>=3.0,<4.0
+
+# ── Production runtime (agentsmith/, install on workers only — not dev IDE installs) ──
+# Temporal workflow engine (§25)
+temporalio>=1.5,<2.0
+# Budget store backend for agentsmith/llm_gateway.py and agentsmith/idempotency.py (BUDGET_BACKEND/IDEMPOTENCY_BACKEND=redis)
+redis>=5.0,<6.0
+# Encrypted HITL blob storage for production trace redaction (§27)
+cryptography>=50.0,<51.0
+# Cloud-native LLM providers for agentsmith/provider_dispatch.py's CloudProviderAdapters —
+# google-auth for Vertex AI OAuth2, boto3/botocore for Bedrock SigV4 signing.
+# Huawei ModelArts uses stdlib hmac/hashlib (no official Python SDK dependency).
+google-auth>=2.30,<3.0
+boto3>=1.34,<2.0
+
+# Minimal HTTP health endpoint for container platforms (Cloud Run etc.) that
+# health-check long-running Temporal workers, which otherwise have no HTTP
+# surface at all (examples/oil-price-agent/worker.py's _run_health_server)
+aiohttp>=3.9,<4.0
+
+# ── Testing ───────────────────────────────────────────────────────────────────
+pytest>=9.0,<10.0
+pytest-asyncio>=1.3,<2.0

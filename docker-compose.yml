@@ -1,0 +1,280 @@
+# AgentSmith — Standing Dev-Machine Observability + Ops Stack
+#
+# Services:
+#   phoenix   — Arize Phoenix dashboard (loopback-only direct access)
+#   db        — PostgreSQL 16 (persistent Phoenix traces + Ops Portal data,
+#               two separate logical databases — see init-db/ below)
+#   portal    — Ops Portal (Next.js) — cross-tenant cost/issues/audit
+#               dashboard, RBAC, SSO; see portal/README.md
+#   ollama    — opt-in (profile "ollama"): local models for a server without native Ollama
+#   temporal  — opt-in (profile "temporal"): a development Temporal server and its UI
+#
+# This is the machine-wide standing stack — vendored to
+# ~/.agent-framework/observability/ and managed via `agentsmith dashboard start` /
+# `agentsmith dashboard stop` (agentsmith/machine/ops.py) so every repo on this machine
+# shares one Phoenix + one Ops Portal rather than each spinning up its own.
+# A repo can opt out entirely with `touch .agenticframework/no-shared-infra`
+# (see hooks/post-checkout) — see docs/UserManual.md › Install & Start.
+#
+# Usage (solo local dev — unchanged from before, no auth required):
+#   Start:   docker compose up -d
+#   Stop:    docker compose down
+#   Logs:    docker compose logs -f phoenix
+#   Migrate: docker compose run --rm portal npm run db:migrate
+#   Reset:   docker compose down -v   (⚠️  destroys all trace + portal data)
+#
+#   Phoenix's port (PHOENIX_PORT, default 6006) and the portal's port
+#   (OPS_PORTAL_PORT, default 3000) are bound to 127.0.0.1 only —
+#   unchanged from before for solo dev ("Local (solo dev): None (local
+#   only)" per docs/DESIGN.md › Universal Observability Platform).
+#
+# Team-shared / production server — auth sidecar (docs/DESIGN.md › Universal Observability Platform: an
+# unauthenticated shared Phoenix is non-compliant):
+#
+#   Loopback-only above means Phoenix's raw port is NOT reachable from other
+#   machines AT ALL by default — that's deliberate. To make it reachable,
+#   you must explicitly add the auth overlay (docker-compose.auth.yml),
+#   which fronts Phoenix with HTTP basic auth via Caddy. There is no way to
+#   get external access without it:
+#
+#     docker run --rm caddy:2-alpine caddy hash-password --plaintext '<your-password>'
+#     # ⚠️  CRITICAL: the bcrypt hash contains literal '$' characters
+#     # (e.g. $2a$14$...). Compose interpolates .env file values, so a raw
+#     # '$' there gets treated as a (nonexistent) variable reference and
+#     # silently CORRUPTS the hash to an empty/broken string — auth would
+#     # then reject every password with no error at startup. You MUST
+#     # double every '$' to '$$' when writing it to .env:
+#     #   echo "PHOENIX_BASIC_AUTH_HASH=$(docker run --rm caddy:2-alpine caddy hash-password --plaintext '<your-password>' | sed 's/\$/\$\$/g')" >> .env
+#     cat >> .env << 'EOF'
+#     PHOENIX_BASIC_AUTH_USER=ops
+#     PHOENIX_BASIC_AUTH_HASH=<$$-escaped bcrypt hash from the command above>
+#     EOF
+#
+#     docker compose -f docker-compose.yml -f docker-compose.auth.yml up -d
+#
+#   Developers and CI then connect through Caddy's authenticated port
+#   (PHOENIX_AUTH_PORT, default 6007), not 6006, behind a TLS front: the
+#   Python exporter sends only over https, or plain http to this machine.
+#
+#     export AGENT_PHOENIX_ENDPOINT="https://<phoenix-host>"
+#
+#   The Ops Portal has its own auth (basic auth or SSO, enforced by
+#   portal/proxy.ts) — it does not need the Caddy overlay.
+#
+#   For TLS termination in front of Caddy's basic auth, see docs/team-observability.md › TLS / HTTPS (required for export from another machine).
+#
+# Other environment overrides (copy to .env in this directory):
+#   PHOENIX_PORT=6006
+#   PHOENIX_AUTH_PORT=6007
+#   POSTGRES_USER=phoenix
+#   POSTGRES_PASSWORD=phoenix
+#   POSTGRES_DB=phoenix
+#   OPS_PORTAL_PORT=3000
+#   OPS_PORTAL_USER=admin
+#   OPS_PORTAL_PASSWORD=<set a real one>
+#   AUDIT_LOG_HMAC_KEY=<random 32+ byte string>   REQUIRED: the stack refuses to start
+#                       without it (the portal would refuse every audit write, so every
+#                       HITL decision). `agentsmith dashboard start` writes one here once
+#                       if none is set; back this file up with the database (S2-10).
+#   COMPOSE_PROFILES=ollama,temporal   opt-in services, below
+#   OPS_PORTAL_SYNC_TOKEN=<deprecated shared token; only for a sender already deployed>
+
+services:
+
+  # ── Arize Phoenix ────────────────────────────────────────────────────────────
+  phoenix:
+    # The image the framework has been run against. Move it on purpose.
+    image: arizephoenix/phoenix:version-17.10.0@sha256:a858a771bf79f6733d80cc9eb6cec2aa582d8d83b5070acd4f3375314039ddc5
+    container_name: agenticframework-phoenix
+    restart: unless-stopped
+    ports:
+      # Loopback-only: on a remote team server this port is unreachable from
+      # other machines — only caddy's authenticated port (below) is exposed
+      # beyond localhost. On a local dev machine, 127.0.0.1 IS localhost, so
+      # this is unchanged from before for solo dev.
+      - "127.0.0.1:${PHOENIX_PORT:-6006}:6006"
+      # OTLP gRPC ingestion (write-only; agents push traces here). Loopback by
+      # default: it has no authentication, and on a laptop every interface is
+      # every network the laptop joins. A team server whose agents push from other
+      # machines sets PHOENIX_GRPC_BIND=0.0.0.0 (docs/team-observability.md).
+      - "${PHOENIX_GRPC_BIND:-127.0.0.1}:${PHOENIX_GRPC_PORT:-4317}:4317"
+    environment:
+      # Self-hosted Phoenix keeps traces local; these also stop its web UI calling out.
+      PHOENIX_TELEMETRY_ENABLED: "false"
+      PHOENIX_ALLOW_EXTERNAL_RESOURCES: "false"
+      PHOENIX_SQL_DATABASE_URL: "postgresql://${POSTGRES_USER:-phoenix}:${POSTGRES_PASSWORD:-phoenix}@db:5432/${POSTGRES_DB:-phoenix}"
+      PHOENIX_WORKING_DIR: "/phoenix-data"
+    volumes:
+      - phoenix_data:/phoenix-data
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # NOT curl — the arizephoenix/phoenix image doesn't ship it (confirmed:
+      # "exec: curl: executable file not found in $PATH"), which silently made
+      # this healthcheck always report unhealthy regardless of whether Phoenix
+      # was actually up. python3 is guaranteed present (it's how the server
+      # itself runs).
+      test: ["CMD", "python3", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:6006/healthz', timeout=5).status == 200 else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    networks:
+      - agenticframework
+
+  # ── PostgreSQL 16 ─────────────────────────────────────────────────────────────
+  # Two logical databases on one server, kept deliberately separate:
+  #   ${POSTGRES_DB:-phoenix}  — Phoenix's own trace/annotation storage
+  #   agenticframework         — Ops Portal + runtime operational data
+  #                              (tenants, audit log, DLQ, idempotency,
+  #                              llm_gateway_budget) — never mixed into
+  #                              Phoenix's own alembic-migrated schema.
+  # init-db/01-create-agenticframework-db.sh only runs on a fresh, empty
+  # volume (Postgres's own docker-entrypoint-initdb.d convention) — it does
+  # NOT run again on every restart, so it won't clobber an existing DB.
+  db:
+    image: postgres:16-alpine
+    container_name: agenticframework-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     "${POSTGRES_USER:-phoenix}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-phoenix}"
+      POSTGRES_DB:       "${POSTGRES_DB:-phoenix}"
+    volumes:
+      - phoenix_pg_data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d:ro
+    ports:
+      # Exposed on 5433 (not 5432) so host-side workers and scripts can reach
+      # the Docker Postgres without conflicting with any system Postgres already
+      # running on 5432. Use DATABASE_URL with port 5433 in your tenant .env
+      # and ~/.zshrc. The portal and Phoenix connect via the internal Docker
+      # network (db:5432) and are unaffected by this host-side mapping.
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-phoenix} -d ${POSTGRES_DB:-phoenix}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - agenticframework
+
+  # ── Ops Portal ────────────────────────────────────────────────────────────────
+  portal:
+    build:
+      context: ./portal
+    container_name: agenticframework-portal
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${OPS_PORTAL_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL:           "postgresql://${POSTGRES_USER:-phoenix}:${POSTGRES_PASSWORD:-phoenix}@db:5432/agenticframework"
+      OPS_PORTAL_USER:        "${OPS_PORTAL_USER:-admin}"
+      OPS_PORTAL_PASSWORD:    "${OPS_PORTAL_PASSWORD:-}"
+      AUDIT_LOG_HMAC_KEY:     "${AUDIT_LOG_HMAC_KEY:?AUDIT_LOG_HMAC_KEY is not set - the portal signs the audit log with it and refuses every write without it. Run agentsmith dashboard start, which writes one to this directory's .env, or set it there yourself}"
+      OPS_PORTAL_SYNC_TOKEN:  "${OPS_PORTAL_SYNC_TOKEN:-}"
+      OPS_PORTAL_USERS:       "${OPS_PORTAL_USERS:-}"
+      SSO_ENABLED:            "${SSO_ENABLED:-false}"
+      SSO_ISSUER:             "${SSO_ISSUER:-}"
+      SSO_CLIENT_ID:          "${SSO_CLIENT_ID:-}"
+      SSO_CLIENT_SECRET:      "${SSO_CLIENT_SECRET:-}"
+      SSO_REDIRECT_URI:       "${SSO_REDIRECT_URI:-}"
+      SSO_SESSION_SECRET:     "${SSO_SESSION_SECRET:-}"
+      # Tracing. Defaults to the Phoenix in this same stack, so a local run has
+      # the portal's spans in the same trace as the worker's without extra
+      # setup — the whole point of propagating `traceparent` is lost if one end
+      # has to be configured by hand. Set to empty to switch the portal's
+      # tracing off; unset there, no provider is registered at all.
+      OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-http://phoenix:6006/v1/traces}"
+      # Same values the workers use, or the two sides label one deployment two
+      # ways. ENVIRONMENT fails closed to "production" when unset (see
+      # agentsmith/environment.py and its portal mirror).
+      ENVIRONMENT:            "${ENVIRONMENT:-development}"
+      AGENT_PROJECT_NAME:     "${AGENT_PROJECT_NAME:-}"
+      AGENT_OWNER_ID:         "${AGENT_OWNER_ID:-}"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # Every route is auth-gated (basic auth or SSO via proxy.ts), so
+      # a 401 is the EXPECTED response from a healthy portal — checking for
+      # an open TCP port (not a 200 status) is the right bar here, same
+      # reasoning as Phoenix's healthcheck above using python3 instead of
+      # a tool that isn't in the base image: busybox nc ships in alpine.
+      # Use 127.0.0.1, not "localhost" — Next's standalone server binds
+      # 0.0.0.0 (IPv4) only, and this container's /etc/hosts resolves
+      # "localhost" to ::1 first, so nc would dial a port nothing listens
+      # on and always report unhealthy despite the app working fine.
+      test: ["CMD", "nc", "-z", "127.0.0.1", "3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    networks:
+      - agenticframework
+
+  # ── Ollama (opt-in: COMPOSE_PROFILES=ollama) ────────────────────────────────
+  # Local mode's models, for a server with no native Ollama. Off by default: on a
+  # Mac the native app uses the GPU and Docker cannot, and it already holds 11434.
+  # Pull what models.yaml routes to into this one with
+  #   for m in $(agentsmith models --ollama); do docker exec agenticframework-ollama ollama pull "$m"; done
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama:0.40.22@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06
+    container_name: agenticframework-ollama
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    networks:
+      - agenticframework
+
+  # ── Temporal (opt-in: COMPOSE_PROFILES=temporal) ─────────────────────────────
+  # The durable-workflow server workers connect to (TEMPORAL_ADDRESS=localhost:7233),
+  # with its web UI on 8233. `start-dev` is Temporal's single-process development
+  # server on one SQLite file: right for a dev machine, not for production, which
+  # runs a Temporal cluster (docs/UserManual.md).
+  temporal:
+    profiles: ["temporal"]
+    image: temporalio/temporal:1.10.2@sha256:ab03d4a30532dab7c630599232e4c85b860e8bc874e0d3cb839855d7c373ac00
+    container_name: agenticframework-temporal
+    restart: unless-stopped
+    # The image runs as its `temporal` user; a named volume on its home directory takes
+    # that directory's owner, so the server can write its database there.
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/home/temporal/temporal.db"]
+    ports:
+      - "127.0.0.1:${TEMPORAL_PORT:-7233}:7233"
+      - "127.0.0.1:${TEMPORAL_UI_PORT:-8233}:8233"
+    volumes:
+      - temporal_data:/home/temporal
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "127.0.0.1:7233"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    networks:
+      - agenticframework
+
+# ── Volumes ───────────────────────────────────────────────────────────────────
+volumes:
+  phoenix_pg_data:
+    driver: local
+  phoenix_data:
+    driver: local
+  ollama_models:
+    driver: local
+  temporal_data:
+    driver: local
+
+# ── Network ───────────────────────────────────────────────────────────────────
+networks:
+  agenticframework:
+    driver: bridge

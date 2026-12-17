@@ -1,0 +1,23 @@
+# scripts/requirements-gate.txt — what the process gate itself needs.
+#
+# The gate follows the pillars it enforces: Pydantic V2 models (pillar 7) and a
+# span per decision (pillar 3). Locally that comes from the framework
+# environment install-ai-stack.sh builds; in CI, where there is no such
+# environment, this is the list to install. It travels with scripts/, so a
+# vendored tenant installs exactly what its own copy of the gate imports.
+#
+# Ranges match requirements.txt / agentsmith/requirements-runtime.txt.
+pydantic>=2.0,<3.0
+opentelemetry-sdk>=1.45.2,<2.0
+opentelemetry-exporter-otlp-proto-http>=1.45.2,<2.0
+# The rules port (scripts/rules_port.py) reads the provider's catalogue,
+# templates/agent-rules.yaml — so the provider's CI setup needs a YAML reader.
+pyyaml>=6.0,<7.0
+# The evals port (scripts/evals_port.py) calls the judge a tenant's models.yaml
+# declares, and every direct-API route goes through httpx. Without it a judged
+# suite can only answer no_verdict — which a tenant may have declared a warning.
+httpx>=0.25,<1.0
+# The gate's `kg check` (contract/gate/v3), which a tenant's CI asks through
+# `.githooks/process-gate kg check`, loads the knowledge graph with networkx.
+# Without it every tenant's graph step fails on an ImportError.
+networkx>=3.0,<4.0
