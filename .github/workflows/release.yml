@@ -48,7 +48,7 @@ jobs:
       # check reads as `not_applicable`, attached to the release with the rest of dist/.
       # A failing row that is not a named known gap stops the release
       # (.agent-rfc/designs/review-pass2-majors.md, P2-R22).
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version-file: ".python-version"
       - name: "AgentSmith's own evidence for its provider obligations"
@@ -101,7 +101,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version-file: ".python-version"
       - name: "The published release installs, and its first commits pass"
