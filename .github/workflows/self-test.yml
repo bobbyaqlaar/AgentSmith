@@ -74,7 +74,7 @@ jobs:
           # A pull request's suites are chosen against its base, which a
           # one-commit checkout does not have (it would then run every suite).
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version-file: ".python-version"
           cache: "pip"
@@ -105,7 +105,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           # One version, in .python-version — the one uv builds
           # ~/.agent-framework/.venv at and requirements.lock is compiled for.
@@ -232,7 +232,7 @@ jobs:
       AGENTSMITH_REQUIRE_DB: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           # One version, in .python-version — the one uv builds
           # ~/.agent-framework/.venv at and requirements.lock is compiled for.
@@ -348,7 +348,7 @@ jobs:
       - name: "npm run test:db — audit log HMAC sign/verify + tamper detection"
         # agentsmith:gate needs=npm
         run: npm run test:db
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version-file: ".python-version"
       - name: "SEC-AUDIT-002 — the database refuses changes to the audit log"
@@ -388,7 +388,7 @@ jobs:
             "INSERT INTO tenants (tenant_id, name) VALUES ('ci-ops-conformance', 'ci-ops-conformance') ON CONFLICT DO NOTHING;
              INSERT INTO app_ingest_tokens (token_hash, tenant_id, created_by, scope)
                VALUES ('$hash', 'ci-ops-conformance', 'ci', 'ops') ON CONFLICT DO NOTHING;"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version-file: ".python-version"
       - run: pip install -r scripts/requirements-gate.txt
